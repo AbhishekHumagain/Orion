@@ -1,7 +1,8 @@
 import axios, { type AxiosInstance, type AxiosError } from "axios";
 import type { ProblemDetails } from "@/types";
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "https://localhost:7047";
+// Strip any trailing slash so baseURL never becomes "http://host//api"
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "https://localhost:7047").replace(/\/+$/, "");
 const TIMEOUT  = Number(import.meta.env.VITE_API_TIMEOUT ?? 10_000);
 
 // ─── Storage keys ─────────────────────────────────────────────────────────────

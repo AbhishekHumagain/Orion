@@ -7,12 +7,13 @@ services:
       dockerfile: Dockerfile
       args:
         # These are baked into the JS bundle at build time by Vite.
-        # Change them here (or in .env) and rebuild the image if needed.
-        VITE_APP_NAME:    ${VITE_APP_NAME:-Orion}
-        VITE_APP_ENV:     ${VITE_APP_ENV:-production}
-        VITE_API_TIMEOUT: ${VITE_API_TIMEOUT:-10000}
-        # Leave empty — nginx proxies /api and /api-bo at runtime
-        VITE_API_BASE_URL: ""
+        # All values are read from your .env file automatically.
+        VITE_APP_NAME:     ${VITE_APP_NAME:-Orion}
+        VITE_APP_ENV:      ${VITE_APP_ENV:-production}
+        VITE_API_TIMEOUT:  ${VITE_API_TIMEOUT:-10000}
+        # Pass the API base URL from .env so axios calls the correct backend.
+        # e.g. VITE_API_BASE_URL=http://localhost:5200
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
 
     image: orion-frontend:latest
     container_name: orion-frontend

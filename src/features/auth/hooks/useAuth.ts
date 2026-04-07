@@ -1,43 +1,117 @@
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
-import { authApi } from "@/api";
-import { useAuthStore } from "@/store";
+import { authApi, usersApi } from "@/api";
+import { useAuthStore, normalizeUser } from "@/store";
 import { ROUTES } from "@/lib/constants";
-import type { LoginRequest, RegisterRequest } from "@/types";
+import type { LoginFormValues, RegisterFormValues } from "@/lib/validators";
+
+// ─── Login ────────────────────────────────────────────────────────────────────
 
 export function useLogin() {
-  const { setAuth } = useAuthStore();
-  const navigate    = useNavigate();
-  const location    = useLocation();
-  const from        = (location.state as { from?: Location })?.from?.pathname ?? ROUTES.DASHBOARD;
+  const { setSession }  = useAuthStore();
+  const navigate        = useNavigate();
+  const location        = useLocation();
+  const from            = (location.state as { from?: Location })?.from?.pathname ?? ROUTES.DASHBOARD;
 
   return useMutation({
-    mutationFn: (body: LoginRequest) => authApi.login(body),
-    onSuccess: ({ data }) => {
-      setAuth(data.user, data.accessToken, data.refreshToken);
-      navigate(from, { replace: true });
-      toast.success(`Welcome back, ${data.user.firstName}!`);
+    mutationFn: async ({ username, password }: LoginFormValues) => {
+      // 1. Exchange credentials for Keycloak tokens
+      const tokens = await authApi.login({ username, password });
+
+      // 2. Immediately fetch OIDC userinfo to get name, email, roles
+      //    The interceptor will attach the new access_token automatically
+      //    because we set it in localStorage before this call
+      localStorage.setItem("orion_access_token", tokens.access_token);
+      const userInfo = await authApi.getUserInfo();
+
+      return { tokens, userInfo };
     },
+
+    onSuccess: ({ tokens, userInfo }) => {
+      const user = normalizeUser(userInfo);
+      setSession(tokens, user);
+      navigate(from, { replace: true });
+      toast.success(`Welcome back, ${user.firstName}!`);
+    },
+
     onError: () => {
-      toast.error("Invalid email or password.");
+      toast.error("Invalid username or password.");
     },
   });
 }
 
+// ─── Register ─────────────────────────────────────────────────────────────────
+
 export function useRegister() {
-  const { setAuth } = useAuthStore();
-  const navigate    = useNavigate();
+  const navigate = useNavigate();
 
   return useMutation({
-    mutationFn: (body: RegisterRequest) => authApi.register(body),
-    onSuccess: ({ data }) => {
-      setAuth(data.user, data.accessToken, data.refreshToken);
-      navigate(ROUTES.DASHBOARD, { replace: true });
-      toast.success("Account created! Welcome to Orion.");
+    mutationFn: async (values: RegisterFormValues) => {
+      const payload = {
+        username:  values.username,
+        email:     values.email,
+        firstName: values.firstName,
+        lastName:  values.lastName,
+        password:  values.password,
+      };
+
+      // Route to role-specific endpoint
+      if (values.role === "Teacher") {
+        await usersApi.registerTeacher(payload);
+      } else {
+        await usersApi.registerStudent(payload);
+      }
+
+      // Auto-login after registration
+      const tokens = await authApi.login({
+        username: values.username,
+        password: values.password,
+      });
+
+      localStorage.setItem("orion_access_token", tokens.access_token);
+      const userInfo = await authApi.getUserInfo();
+
+      return { tokens, userInfo };
     },
-    onError: () => {
-      toast.error("Registration failed. Please try again.");
+
+    onSuccess: ({ tokens, userInfo }) => {
+      const { setSession } = useAuthStore.getState();
+      const user = normalizeUser(userInfo);
+      setSession(tokens, user);
+      navigate(ROUTES.DASHBOARD, { replace: true });
+      toast.success(`Account created! Welcome to Orion, ${user.firstName}.`);
+    },
+
+    onError: (error: unknown) => {
+      // 409 = username or email already in use
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      if (status === 409) {
+        toast.error("An account with that username or email already exists.");
+      } else {
+        toast.error("Registration failed. Please try again.");
+      }
     },
   });
+}
+
+// ─── Logout ───────────────────────────────────────────────────────────────────
+
+export function useLogout() {
+  const { clearSession, refreshToken } = useAuthStore();
+  const navigate = useNavigate();
+
+  return async () => {
+    try {
+      if (refreshToken) {
+        await authApi.logout(refreshToken);
+      }
+    } catch {
+      // best-effort — clear locally regardless
+    } finally {
+      clearSession();
+      navigate(ROUTES.LOGIN, { replace: true });
+      toast.success("Logged out successfully.");
+    }
+  };
 }

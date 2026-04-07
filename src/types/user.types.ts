@@ -1,30 +1,48 @@
 import type { UserRole } from "./auth.types";
 
-export interface User {
-  id: string;
-  email: string;
+// ─── Registration ─────────────────────────────────────────────────────────────
+// POST /api/users/students  →  RegisterStudentRequest
+// POST /api/users/teachers  →  RegisterTeacherRequest
+// Both share the same shape in Static.API
+
+export interface RegisterUserRequest {
+  username:  string;
+  email:     string;
   firstName: string;
-  lastName: string;
-  role: UserRole;
+  lastName:  string;
+  password:  string;
+}
+
+// Alias for clarity at call sites
+export type RegisterStudentRequest = RegisterUserRequest;
+export type RegisterTeacherRequest = RegisterUserRequest;
+
+// ─── Back-office user (GET /api-bo/users) ────────────────────────────────────
+export interface BoUser {
+  id:        string;
+  username:  string;
+  email:     string;
+  firstName: string;
+  lastName:  string;
+  roles:     UserRole[];
+  enabled:   boolean;
+  createdAt?: string;
+}
+
+// ─── Profile (derived client-side from OIDC userinfo) ────────────────────────
+export interface UserProfile {
+  id:         string;
+  username:   string;
+  email:      string;
+  firstName:  string;
+  lastName:   string;
+  role:       UserRole;
   avatarUrl?: string;
-  createdAt: string;
-  isActive: boolean;
 }
 
-export interface UserProfile extends User {
-  bio?: string;
-  enrolledClasses: string[]; // class IDs
-}
-
-export interface UpdateProfileRequest {
-  firstName?: string;
-  lastName?: string;
-  bio?: string;
-  avatarUrl?: string;
-}
-
-export interface ChangePasswordRequest {
-  currentPassword: string;
-  newPassword: string;
-  confirmNewPassword: string;
+// ─── File upload ─────────────────────────────────────────────────────────────
+// POST /api/fileupload/uploadimage → boolean (success)
+export interface UploadImageResponse {
+  success: boolean;
+  url?:    string;
 }

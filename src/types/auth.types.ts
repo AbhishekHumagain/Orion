@@ -1,36 +1,84 @@
-export type UserRole = "Student" | "Teacher" | "Admin";
+// ─── User roles (mapped from Keycloak realm roles) ────────────────────────────
+export type UserRole = "Student" | "Teacher" | "SuperAdmin";
 
+// ─── Login ────────────────────────────────────────────────────────────────────
+// POST /api/auth/login
 export interface LoginRequest {
-  email: string;
+  username: string;
   password: string;
 }
 
-export interface RegisterRequest {
-  firstName: string;
-  lastName: string;
-  email: string;
-  password: string;
-  confirmPassword: string;
-  role: UserRole;
-  classCode?: string; // optional enrollment code for students
+// ─── Keycloak token response ──────────────────────────────────────────────────
+// Returned by: POST /api/auth/login, POST /api/auth/refresh,
+//              POST /api/auth/google/callback
+export interface KeycloakTokenResponse {
+  access_token:        string;
+  refresh_token:       string;
+  expires_in:          number;  // seconds
+  refresh_expires_in:  number;
+  token_type:          string;  // "Bearer"
+  session_state?:      string;
+  scope?:              string;
 }
 
-export interface AuthResponse {
-  accessToken: string;
-  refreshToken: string;
-  expiresIn: number;
-  user: AuthUser;
+// ─── OIDC UserInfo ────────────────────────────────────────────────────────────
+// Returned by: GET /api/auth/userinfo
+export interface OidcUserInfo {
+  sub:                string;       // Keycloak user ID (UUID)
+  email:              string;
+  email_verified:     boolean;
+  name:               string;       // full name
+  preferred_username: string;       // username
+  given_name:         string;
+  family_name:        string;
+  realm_access?: {
+    roles: string[];                // e.g. ["Student", "offline_access", ...]
+  };
+  picture?: string;
 }
 
+// ─── Normalized auth user stored in Zustand ───────────────────────────────────
 export interface AuthUser {
-  id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  role: UserRole;
+  id:         string;       // from sub
+  username:   string;       // from preferred_username
+  email:      string;
+  firstName:  string;
+  lastName:   string;
+  role:       UserRole;
   avatarUrl?: string;
 }
 
+// ─── Refresh ──────────────────────────────────────────────────────────────────
+// POST /api/auth/refresh
 export interface RefreshTokenRequest {
   refreshToken: string;
+}
+
+// ─── Logout ───────────────────────────────────────────────────────────────────
+// POST /api/auth/logout → 204 No Content
+export interface LogoutRequest {
+  refreshToken: string;
+}
+
+// ─── Google OAuth ─────────────────────────────────────────────────────────────
+// GET  /api/auth/google?redirectUri=...
+export interface GoogleOAuthUrlResponse {
+  url: string;
+}
+
+// POST /api/auth/google/callback
+export interface GoogleCallbackRequest {
+  code:        string;
+  redirectUri: string;
+}
+
+// ─── API ProblemDetails error (RFC 7807) ─────────────────────────────────────
+// Returned on 400/401/409/502 etc.
+export interface ProblemDetails {
+  type?:     string;
+  title?:    string;
+  status?:   number;
+  detail?:   string;
+  instance?: string;
+  [key: string]: unknown;  // additionalProperties
 }

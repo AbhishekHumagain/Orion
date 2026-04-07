@@ -1,0 +1,25 @@
+# Dependencies — reinstalled inside the container
+node_modules
+
+# Build output — produced inside the container
+dist
+dist-ssr
+
+# Git history — not needed in the image
+.git
+.gitignore
+
+# Local env files — never bake secrets into an image
+.env
+.env.local
+.env.*.local
+
+# Editor / OS artifacts
+.DS_Store
+*.log
+*.local
+.vscode
+.idea
+
+# Claude / project tooling
+.claude

@@ -1,172 +1,389 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { useState, useEffect, type ElementType } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   HomeIcon,
-  AcademicCapIcon,
-  BookOpenIcon,
-  CodeBracketIcon,
-  DocumentTextIcon,
+  Squares2X2Icon,
+  CodeBracketSquareIcon,
   RectangleGroupIcon,
+  DocumentTextIcon,
+  ChatBubbleLeftRightIcon,
+  ChevronDownIcon,
+  EllipsisVerticalIcon,
   ChartBarSquareIcon,
-  UsersIcon,
-  CogIcon,
-  ChevronLeftIcon,
-  ArrowRightOnRectangleIcon,
 } from "@heroicons/react/24/outline";
 import { cn } from "@/lib/utils";
-import { useAuthStore, useUIStore } from "@/store";
+import { useAuthStore } from "@/store";
 import { ROUTES, APP_NAME } from "@/lib/constants";
 import { Avatar } from "@/components/ui/Avatar";
-import { Button } from "@/components/ui/Button";
-import { authApi } from "@/api";
-import toast from "react-hot-toast";
 
-interface NavItem {
-  label:   string;
-  path:    string;
-  icon:    React.ElementType;
-  roles?:  string[];
-}
-
-const navItems: NavItem[] = [
-  { label: "Dashboard",  path: ROUTES.DASHBOARD,  icon: HomeIcon },
-  { label: "Classes",    path: ROUTES.CLASSES,    icon: AcademicCapIcon },
-  { label: "Content",    path: ROUTES.CONTENT,    icon: BookOpenIcon },
-  { label: "Playground", path: ROUTES.PLAYGROUND, icon: CodeBracketIcon },
-  { label: "SRS Builder", path: ROUTES.SRS,       icon: DocumentTextIcon },
-  { label: "UML Editor",  path: ROUTES.UML,       icon: RectangleGroupIcon },
-  { label: "WBS Planner", path: ROUTES.WBS,       icon: ChartBarSquareIcon },
-];
-
-const adminNavItems: NavItem[] = [
-  { label: "Users",    path: ROUTES.ADMIN_USERS,    icon: UsersIcon,    roles: ["Admin"] },
-  { label: "Features", path: ROUTES.ADMIN_FEATURES, icon: CogIcon,      roles: ["Admin"] },
-];
-
-export function Sidebar() {
-  const { user, clearAuth } = useAuthStore();
-  const { sidebarCollapsed, toggleSidebarCollapsed } = useUIStore();
-  const navigate = useNavigate();
-
-  const handleLogout = async () => {
-    try { await authApi.logout(); } catch { /* best-effort */ }
-    clearAuth();
-    navigate(ROUTES.LOGIN);
-    toast.success("Logged out successfully");
-  };
-
+// ─── Orion constellation logo ─────────────────────────────────────────────────
+function OrionLogo({ className }: { className?: string }) {
   return (
-    <aside
-      className={cn(
-        "flex flex-col h-screen bg-white border-r border-surface-border",
-        "transition-all duration-200",
-        sidebarCollapsed ? "w-16" : "w-60"
-      )}
-    >
-      {/* Logo */}
-      <div className="flex items-center gap-3 px-4 h-16 border-b border-surface-border flex-shrink-0">
-        <div className="w-8 h-8 rounded-lg bg-primary-600 flex items-center justify-center flex-shrink-0">
-          <span className="text-white font-bold text-sm">O</span>
-        </div>
-        {!sidebarCollapsed && (
-          <span className="text-slate-900 font-bold text-lg tracking-tight truncate">{APP_NAME}</span>
-        )}
-      </div>
-
-      {/* Nav */}
-      <nav className="flex-1 overflow-y-auto py-4 px-2">
-        <ul className="space-y-0.5">
-          {navItems.map((item) => (
-            <NavItem key={item.path} item={item} collapsed={sidebarCollapsed} />
-          ))}
-        </ul>
-
-        {user?.role === "Admin" && (
-          <>
-            <div className={cn("my-3 mx-2 border-t border-surface-border")} />
-            {!sidebarCollapsed && (
-              <p className="px-2 mb-1 text-2xs font-semibold uppercase tracking-widest text-slate-400">
-                Admin
-              </p>
-            )}
-            <ul className="space-y-0.5">
-              {adminNavItems.map((item) => (
-                <NavItem key={item.path} item={item} collapsed={sidebarCollapsed} />
-              ))}
-            </ul>
-          </>
-        )}
-      </nav>
-
-      {/* User + collapse button */}
-      <div className="border-t border-surface-border px-2 py-3 flex-shrink-0 space-y-1">
-        {user && (
-          <NavLink
-            to={ROUTES.PROFILE}
-            className={({ isActive }) =>
-              cn(
-                "flex items-center gap-2.5 w-full rounded-lg px-2 py-2 transition-colors",
-                isActive ? "bg-primary-50 text-primary-700" : "text-slate-600 hover:bg-slate-50"
-              )
-            }
-          >
-            <Avatar name={`${user.firstName} ${user.lastName}`} src={user.avatarUrl} size="sm" />
-            {!sidebarCollapsed && (
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-slate-900 truncate">
-                  {user.firstName} {user.lastName}
-                </p>
-                <p className="caption truncate">{user.role}</p>
-              </div>
-            )}
-          </NavLink>
-        )}
-
-        <button
-          onClick={handleLogout}
-          className={cn(
-            "flex items-center gap-2.5 w-full rounded-lg px-2 py-2",
-            "text-sm text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
-          )}
-        >
-          <ArrowRightOnRectangleIcon className="w-5 h-5 flex-shrink-0" />
-          {!sidebarCollapsed && <span>Logout</span>}
-        </button>
-
-        <Button
-          variant="ghost"
-          size="xs"
-          onClick={toggleSidebarCollapsed}
-          className="w-full justify-center text-slate-400"
-          aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-        >
-          <ChevronLeftIcon
-            className={cn("w-4 h-4 transition-transform duration-200", sidebarCollapsed && "rotate-180")}
-          />
-        </Button>
-      </div>
-    </aside>
+    <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+      {/* Outer orbit ring */}
+      <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="1.2" opacity="0.25" />
+      {/* Shoulder stars (top) */}
+      <circle cx="9"  cy="9"  r="1.4" fill="currentColor" opacity="0.7" />
+      <circle cx="23" cy="9"  r="1.4" fill="currentColor" opacity="0.7" />
+      {/* Orion's Belt — 3 diagonal stars */}
+      <circle cx="11" cy="17" r="1.8" fill="currentColor" />
+      <circle cx="16" cy="15" r="1.8" fill="currentColor" />
+      <circle cx="21" cy="13" r="1.8" fill="currentColor" />
+      {/* Belt connector line */}
+      <line x1="11" y1="17" x2="21" y2="13"
+            stroke="currentColor" strokeWidth="0.8" strokeLinecap="round" opacity="0.5" />
+      {/* Foot stars (bottom) */}
+      <circle cx="10" cy="23" r="1.4" fill="currentColor" opacity="0.7" />
+      <circle cx="23" cy="22" r="1.4" fill="currentColor" opacity="0.7" />
+    </svg>
   );
 }
 
-function NavItem({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
-  const Icon = item.icon;
-  return (
-    <li>
-      <NavLink
-        to={item.path}
-        className={({ isActive }) =>
-          cn(
-            "flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-medium transition-colors",
-            isActive
-              ? "bg-primary-50 text-primary-700"
-              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-          )
+// ─── Navigation data types ────────────────────────────────────────────────────
+type NavLeaf = {
+  kind:  "leaf";
+  label: string;
+  path:  string;
+};
+
+type NavGroup = {
+  kind:  "group";
+  id:    string;
+  label: string;
+  icon:  ElementType;
+  items: NavLeaf[];
+};
+
+type NavSection = {
+  kind:  "section";
+  id:    string;
+  label: string;
+  icon:  ElementType;
+  items: (NavGroup | NavLeaf)[];
+};
+
+// Top-level direct link (no dropdown, no children)
+type NavTopLink = {
+  kind:  "toplink";
+  label: string;
+  path:  string;
+  icon:  ElementType;
+};
+
+type NavTopItem = NavTopLink | NavSection;
+
+// ─── Navigation config ────────────────────────────────────────────────────────
+const NAVIGATION: NavTopItem[] = [
+  // Home is a direct link to Dashboard — no dropdown
+  { kind: "toplink", label: "Home", path: ROUTES.DASHBOARD, icon: HomeIcon },
+
+  {
+    kind: "section", id: "applications", label: "Applications", icon: Squares2X2Icon,
+    items: [
+      {
+        kind: "group", id: "playground", label: "Code Playground", icon: CodeBracketSquareIcon,
+        items: [
+          { kind: "leaf", label: "OOP",               path: ROUTES.PLAYGROUND_OOP },
+          { kind: "leaf", label: "SOLID Principles",  path: ROUTES.PLAYGROUND_SOLID },
+          { kind: "leaf", label: "Design Pattern",    path: ROUTES.PLAYGROUND_PATTERNS },
+        ],
+      },
+      {
+        kind: "group", id: "uml", label: "UML Diagram", icon: RectangleGroupIcon,
+        items: [
+          { kind: "leaf", label: "UML Editor", path: ROUTES.UML },
+        ],
+      },
+      {
+        kind: "group", id: "srs", label: "SRS Builder", icon: DocumentTextIcon,
+        items: [
+          { kind: "leaf", label: "SRS Editor", path: ROUTES.SRS },
+        ],
+      },
+      {
+        kind: "group", id: "wbs", label: "WBS Planner", icon: ChartBarSquareIcon,
+        items: [
+          { kind: "leaf", label: "WBS Editor", path: ROUTES.WBS },
+        ],
+      },
+      { kind: "leaf", label: "Chat", path: ROUTES.CHAT },
+    ],
+  },
+];
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function containsPath(items: (NavGroup | NavLeaf)[], pathname: string): boolean {
+  return items.some((item) =>
+    item.kind === "leaf"
+      ? pathname === item.path || pathname.startsWith(item.path + "/")
+      : containsPath(item.items, pathname)
+  );
+}
+
+// ─── Sidebar component ────────────────────────────────────────────────────────
+export function Sidebar() {
+  const location = useLocation();
+  const user     = useAuthStore((s) => s.user);
+  const fullName = user ? `${user.firstName} ${user.lastName}` : "";
+
+  const sections = NAVIGATION.filter((n): n is NavSection => n.kind === "section");
+
+  // Which section panels are expanded (chevron open/closed)
+  const [openSections, setOpenSections] = useState<Set<string>>(
+    () => new Set(sections.map((s) => s.id))
+  );
+
+  // Accordion — only ONE group open at a time (null = all collapsed)
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
+
+  // Which top-level item owns the highlight.
+  // null  → the "Home" toplink is active
+  // "id"  → the section with that id is active
+  const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
+
+  // Sync highlight + open group whenever the route changes
+  useEffect(() => {
+    let matchedSection: string | null = null;
+    let matchedGroup:   string | null = null;
+
+    for (const nav of NAVIGATION) {
+      if (nav.kind !== "section") continue;
+      if (!containsPath(nav.items, location.pathname)) continue;
+
+      matchedSection = nav.id;
+      for (const child of nav.items) {
+        if (child.kind === "group" && containsPath(child.items, location.pathname)) {
+          matchedGroup = child.id;
+          break;
         }
-        title={collapsed ? item.label : undefined}
-      >
-        <Icon className="w-5 h-5 flex-shrink-0" />
-        {!collapsed && <span className="truncate">{item.label}</span>}
-      </NavLink>
-    </li>
+      }
+      break;
+    }
+
+    if (matchedSection) {
+      setActiveSectionId(matchedSection);
+      // Ensure the parent section panel is open
+      setOpenSections((prev) => new Set([...prev, matchedSection!]));
+      // Open only the matched group (closes any other)
+      setOpenGroup(matchedGroup);
+    } else {
+      // Navigated to a toplink route (e.g. /dashboard) — clear section highlight
+      setActiveSectionId(null);
+      setOpenGroup(null);
+    }
+  }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const toggleSection = (id: string) => {
+    // Clicking a section header makes it the active top-level item
+    setActiveSectionId(id);
+    setOpenSections((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  // Accordion: opening a new group always collapses the previous one
+  const toggleGroup = (id: string) =>
+    setOpenGroup((prev) => (prev === id ? null : id));
+
+  return (
+    <aside className="w-56 flex flex-col h-screen bg-white border-r border-surface-border flex-shrink-0">
+
+      {/* ── Logo ─────────────────────────────────────────────────────────── */}
+      <div className="flex items-center gap-2.5 px-5 h-[60px] border-b border-surface-border flex-shrink-0">
+        <OrionLogo className="w-7 h-7 text-primary-900" />
+        <span className="font-bold text-primary-900 text-[15px] tracking-tight">{APP_NAME}</span>
+      </div>
+
+      {/* ── Navigation ───────────────────────────────────────────────────── */}
+      <nav className="flex-1 overflow-y-auto py-2" aria-label="Main navigation">
+        {NAVIGATION.map((item) => {
+
+          // ── Top-level direct link (e.g. Home → Dashboard) ────────────────
+          if (item.kind === "toplink") {
+            const Icon = item.icon;
+            // Active only when no section has taken over the highlight AND the
+            // URL matches — this prevents Home staying lit after clicking a section.
+            const isActive = activeSectionId === null && location.pathname === item.path;
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                onClick={() => setActiveSectionId(null)}
+                className={cn(
+                  "flex items-center gap-2.5 px-4 py-2.5 mb-0.5",
+                  "border-l-[3px] transition-colors duration-150",
+                  "tracking-widest uppercase text-[11px] font-bold",
+                  isActive
+                    ? "border-l-primary-900 bg-primary-900/10 text-primary-900"
+                    : "border-l-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                )}
+              >
+                <Icon className="w-[18px] h-[18px] flex-shrink-0" />
+                {item.label}
+              </Link>
+            );
+          }
+
+          // ── Collapsible section ───────────────────────────────────────────
+          const section     = item;
+          const SectionIcon = section.icon;
+          const isOpen      = openSections.has(section.id);
+          // Section is "active" when the user explicitly clicked it OR a child
+          // route is currently matched — NOT just because the panel is open.
+          const isSectionActive =
+            activeSectionId === section.id ||
+            containsPath(section.items, location.pathname);
+
+          return (
+            <div key={section.id} className="mb-0.5">
+
+              {/* Section header button */}
+              <button
+                onClick={() => toggleSection(section.id)}
+                className={cn(
+                  "w-full flex items-center gap-2.5 px-4 py-2.5",
+                  "border-l-[3px] transition-colors duration-150 select-none",
+                  "tracking-widest uppercase text-[11px] font-bold",
+                  isSectionActive
+                    ? "border-l-primary-900 bg-primary-900/10 text-primary-900"
+                    : "border-l-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                )}
+              >
+                <SectionIcon className="w-[18px] h-[18px] flex-shrink-0" />
+                <span className="flex-1 text-left">{section.label}</span>
+                <ChevronDownIcon
+                  className={cn(
+                    "w-3.5 h-3.5 transition-transform duration-200",
+                    isOpen && "rotate-180"
+                  )}
+                />
+              </button>
+
+              {/* Section children */}
+              {isOpen && (
+                <div className="animate-slide-down">
+                  {section.items.map((item) => {
+
+                    // ── Leaf (direct link inside section) ───────────────
+                    if (item.kind === "leaf") {
+                      return (
+                        <NavLink
+                          key={item.path}
+                          to={item.path}
+                          className={({ isActive }) =>
+                            cn(
+                              "flex items-center gap-2.5 pl-10 pr-4 py-2 text-[13px]",
+                              "border-l-[3px] transition-colors duration-150",
+                              isActive
+                                ? "border-l-primary-900 bg-primary-900/10 text-primary-900 font-semibold"
+                                : "border-l-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                            )
+                          }
+                        >
+                          {item.label === "Chat" && (
+                            <ChatBubbleLeftRightIcon className="w-4 h-4 flex-shrink-0 opacity-60" />
+                          )}
+                          {item.label}
+                        </NavLink>
+                      );
+                    }
+
+                    // ── Group (accordion sub-section) ────────────────────
+                    const GroupIcon   = item.icon;
+                    const groupOpen   = openGroup === item.id;
+                    const groupActive = containsPath(item.items, location.pathname);
+
+                    return (
+                      <div key={item.id}>
+                        <button
+                          onClick={() => toggleGroup(item.id)}
+                          className={cn(
+                            "w-full flex items-center gap-2.5 pl-8 pr-4 py-2 text-[13px]",
+                            "border-l-[3px] transition-colors duration-150",
+                            groupActive
+                              ? "border-l-primary-900 bg-primary-900/10 text-primary-900 font-semibold"
+                              : groupOpen
+                              ? "border-l-primary-700/40 bg-slate-50 text-slate-800 font-medium"
+                              : "border-l-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-800"
+                          )}
+                        >
+                          {/* Icon chip */}
+                          <span
+                            className={cn(
+                              "w-5 h-5 rounded flex items-center justify-center flex-shrink-0 transition-colors",
+                              groupActive
+                                ? "bg-primary-900 text-white"
+                                : groupOpen
+                                ? "bg-primary-800/20 text-primary-900"
+                                : "bg-slate-200 text-slate-500"
+                            )}
+                          >
+                            <GroupIcon className="w-3 h-3" />
+                          </span>
+                          <span className="flex-1 text-left">{item.label}</span>
+                          <ChevronDownIcon
+                            className={cn(
+                              "w-3 h-3 transition-transform duration-200",
+                              groupOpen && "rotate-180"
+                            )}
+                          />
+                        </button>
+
+                        {/* Group leaves */}
+                        {groupOpen && (
+                          <div className="animate-slide-down">
+                            {item.items.map((leaf) => (
+                              <NavLink
+                                key={leaf.path}
+                                to={leaf.path}
+                                className={({ isActive }) =>
+                                  cn(
+                                    "block pl-[3.75rem] pr-4 py-[7px] text-[12.5px]",
+                                    "border-l-[3px] transition-colors duration-150",
+                                    isActive
+                                      ? "border-l-primary-900 bg-primary-900/10 text-primary-900 font-semibold"
+                                      : "border-l-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                                  )
+                                }
+                              >
+                                {leaf.label}
+                              </NavLink>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </nav>
+
+      {/* ── User footer ──────────────────────────────────────────────────── */}
+      <div className="flex items-center gap-3 px-4 py-3 bg-primary-900 flex-shrink-0">
+        <Avatar name={fullName || "User"} src={user?.avatarUrl} size="sm" />
+
+        <div className="flex-1 min-w-0">
+          <p className="text-[13px] font-semibold text-white truncate leading-tight">
+            {fullName || "User"}
+          </p>
+          <p className="text-[11px] text-primary-400 truncate leading-tight mt-0.5">
+            {user?.email ?? ""}
+          </p>
+        </div>
+
+        {/* Options — reserved for future use */}
+        <button
+          title="More options"
+          className="p-1 rounded text-primary-400 hover:text-white hover:bg-primary-800 transition-colors"
+        >
+          <EllipsisVerticalIcon className="w-5 h-5" />
+        </button>
+      </div>
+    </aside>
   );
 }

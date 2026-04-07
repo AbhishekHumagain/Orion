@@ -9,3 +9,6 @@ dist-ssr
 .env.production.local
 .DS_Store
 *.log
+
+# Docker — local overrides (the .env.docker template is safe to commit)
+.env.docker.local

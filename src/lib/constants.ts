@@ -31,13 +31,19 @@ export const ROUTES = {
   CONTENT:        "/content",
   CONTENT_DETAIL: "/content/:id",
 
-  // Playground
-  PLAYGROUND: "/playground",
+  // Playground & sub-sections
+  PLAYGROUND:          "/playground",
+  PLAYGROUND_OOP:      "/playground/oop",
+  PLAYGROUND_SOLID:    "/playground/solid",
+  PLAYGROUND_PATTERNS: "/playground/design-patterns",
 
   // SDLC tools
-  SRS:    "/sdlc/srs",
-  UML:    "/sdlc/uml",
-  WBS:    "/sdlc/wbs",
+  SRS: "/sdlc/srs",
+  UML: "/sdlc/uml",
+  WBS: "/sdlc/wbs",
+
+  // Extras
+  CHAT: "/chat",
 
   // Admin
   ADMIN:          "/admin",

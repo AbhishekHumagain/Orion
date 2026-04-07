@@ -48,6 +48,10 @@ COPY nginx.conf /etc/nginx/templates/default.conf.template
 # Copy the Vite build output
 COPY --from=builder /app/dist /usr/share/nginx/html
 
+# Default port nginx listens on.
+# Railway (and other PaaS) override this automatically via their PORT env var.
+ENV PORT=80
+
 # Default backend URL — override via docker-compose environment or -e flag.
 # Use host.docker.internal to reach a backend running on the Docker host.
 ENV API_BACKEND_URL=http://host.docker.internal:7047
@@ -56,6 +60,6 @@ ENV API_BACKEND_URL=http://host.docker.internal:7047
 # so that nginx variables like $host, $uri, $remote_addr are preserved correctly.
 ENV DOLLAR='$'
 
-EXPOSE 80
+EXPOSE ${PORT}
 
 CMD ["nginx", "-g", "daemon off;"]

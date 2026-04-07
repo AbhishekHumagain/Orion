@@ -4,9 +4,9 @@ export const APP_NAME = import.meta.env.VITE_APP_NAME ?? "Orion";
 
 // ─── Roles ────────────────────────────────────────────────────────────────────
 export const ROLES = {
-  STUDENT: "Student" as UserRole,
-  TEACHER: "Teacher" as UserRole,
-  ADMIN:   "Admin"   as UserRole,
+  STUDENT:    "Student"    as UserRole,
+  TEACHER:    "Teacher"    as UserRole,
+  SUPER_ADMIN: "SuperAdmin" as UserRole,
 };
 
 // ─── Route paths ─────────────────────────────────────────────────────────────

@@ -84,7 +84,7 @@ export const router = createBrowserRouter([
 
           // Admin-only routes
           {
-            element: <RoleGuard allowedRoles={["Admin"]} />,
+            element: <RoleGuard allowedRoles={["SuperAdmin"]} />,
             children: [
               { path: ROUTES.ADMIN,          element: <AdminDashboardPage /> },
               { path: ROUTES.ADMIN_USERS,    element: <AdminUsersPage /> },

@@ -1,4 +1,4 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import {
   HomeIcon,
   AcademicCapIcon,
@@ -17,8 +17,7 @@ import { useAuthStore, useUIStore } from "@/store";
 import { ROUTES, APP_NAME } from "@/lib/constants";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
-import { authApi } from "@/api";
-import toast from "react-hot-toast";
+import { useLogout } from "@/features/auth/hooks/useAuth";
 
 interface NavItem {
   label:   string;
@@ -43,16 +42,9 @@ const adminNavItems: NavItem[] = [
 ];
 
 export function Sidebar() {
-  const { user, clearAuth } = useAuthStore();
+  const user = useAuthStore((s) => s.user);
   const { sidebarCollapsed, toggleSidebarCollapsed } = useUIStore();
-  const navigate = useNavigate();
-
-  const handleLogout = async () => {
-    try { await authApi.logout(); } catch { /* best-effort */ }
-    clearAuth();
-    navigate(ROUTES.LOGIN);
-    toast.success("Logged out successfully");
-  };
+  const handleLogout = useLogout();
 
   return (
     <aside
@@ -64,8 +56,8 @@ export function Sidebar() {
     >
       {/* Logo */}
       <div className="flex items-center gap-3 px-4 h-16 border-b border-surface-border flex-shrink-0">
-        <div className="w-8 h-8 rounded-lg bg-primary-600 flex items-center justify-center flex-shrink-0">
-          <span className="text-white font-bold text-sm">O</span>
+        <div className="w-8 h-8 rounded-lg bg-primary-900 flex items-center justify-center flex-shrink-0">
+          <span className="text-primary-300 font-bold text-sm">O</span>
         </div>
         {!sidebarCollapsed && (
           <span className="text-slate-900 font-bold text-lg tracking-tight truncate">{APP_NAME}</span>
@@ -80,7 +72,7 @@ export function Sidebar() {
           ))}
         </ul>
 
-        {user?.role === "Admin" && (
+        {user?.role === "SuperAdmin" && (
           <>
             <div className={cn("my-3 mx-2 border-t border-surface-border")} />
             {!sidebarCollapsed && (

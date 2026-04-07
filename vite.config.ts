@@ -7,8 +7,15 @@ export default defineConfig({
   server: {
     port: 3000,
     proxy: {
+      // Main API — /api/* → Static.API
       "/api": {
-        target: "https://localhost:7001", // Static.API default HTTPS port
+        target: "https://localhost:7047",
+        changeOrigin: true,
+        secure: false,
+      },
+      // Back-office API — /api-bo/* → Static.API (same host, different prefix)
+      "/api-bo": {
+        target: "https://localhost:7047",
         changeOrigin: true,
         secure: false,
       },

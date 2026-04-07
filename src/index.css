@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-family: "Lato", ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-surface-muted text-slate-800 min-h-screen;
+  }
+
+  /* Focus-visible ring for accessibility */
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary-500 ring-offset-2;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-slate-300 rounded-full;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-slate-400;
+  }
+}
+
+@layer components {
+  /* Typography helpers */
+  .heading-1  { @apply text-4xl font-bold tracking-tight text-slate-900; }
+  .heading-2  { @apply text-3xl font-bold tracking-tight text-slate-900; }
+  .heading-3  { @apply text-2xl font-semibold tracking-tight text-slate-900; }
+  .heading-4  { @apply text-xl  font-semibold text-slate-900; }
+  .body-lg    { @apply text-base text-slate-700 leading-relaxed; }
+  .body-sm    { @apply text-sm  text-slate-600 leading-relaxed; }
+  .label      { @apply text-sm  font-medium text-slate-700; }
+  .caption    { @apply text-xs  text-slate-500; }
+
+  /* Code */
+  code {
+    @apply font-mono text-sm bg-slate-100 px-1 py-0.5 rounded text-primary-700;
+  }
+}
+
+@layer utilities {
+  .animate-in { animation: fade-in 0.15s ease-out; }
+}

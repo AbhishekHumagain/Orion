@@ -9,8 +9,8 @@ import { ROUTES } from "@/lib/constants";
 import { useRegister } from "../hooks/useAuth";
 
 const roleOptions = [
-  { value: "Student", label: "Student" },
-  { value: "Teacher", label: "Teacher" },
+  { value: "Student", label: "Student — I want to learn" },
+  { value: "Teacher", label: "Teacher — I want to teach" },
 ];
 
 export function RegisterPage() {
@@ -19,23 +19,33 @@ export function RegisterPage() {
   const {
     register,
     handleSubmit,
-    watch,
     formState: { errors },
   } = useForm<RegisterFormValues>({ resolver: zodResolver(registerSchema) });
-
-  const role = watch("role");
 
   return (
     <div>
       <h2 className="heading-3 mb-1">Create account</h2>
-      <p className="body-sm mb-6">Join Orion and start learning.</p>
+      <p className="body-sm mb-6">Join Orion and start your SE journey.</p>
 
-      <form onSubmit={handleSubmit((v) => register_(v))} className="space-y-4">
+      <form onSubmit={handleSubmit((v) => register_(v))} className="space-y-4" noValidate>
+
+        {/* Role selector — drives which API endpoint is called */}
+        <Select
+          {...register("role")}
+          label="I am a"
+          options={roleOptions}
+          placeholder="Select your role"
+          error={errors.role?.message}
+          required
+        />
+
+        {/* Name row */}
         <div className="grid grid-cols-2 gap-3">
           <Input
             {...register("firstName")}
             label="First name"
             placeholder="Jane"
+            autoComplete="given-name"
             error={errors.firstName?.message}
             required
           />
@@ -43,44 +53,39 @@ export function RegisterPage() {
             {...register("lastName")}
             label="Last name"
             placeholder="Doe"
+            autoComplete="family-name"
             error={errors.lastName?.message}
             required
           />
         </div>
 
         <Input
+          {...register("username")}
+          label="Username"
+          type="text"
+          placeholder="jane_doe"
+          autoComplete="username"
+          helperText="Letters, numbers, dots, hyphens and underscores only."
+          error={errors.username?.message}
+          required
+        />
+
+        <Input
           {...register("email")}
           label="Email"
           type="email"
-          placeholder="you@university.edu"
+          placeholder="jane@university.edu"
+          autoComplete="email"
           error={errors.email?.message}
           required
         />
-
-        <Select
-          {...register("role")}
-          label="I am a"
-          options={roleOptions}
-          placeholder="Select role"
-          error={errors.role?.message}
-          required
-        />
-
-        {role === "Student" && (
-          <Input
-            {...register("classCode")}
-            label="Class code (optional)"
-            placeholder="ABC12345"
-            helperText="Enter the code your teacher provided."
-            error={errors.classCode?.message}
-          />
-        )}
 
         <Input
           {...register("password")}
           label="Password"
           type="password"
           placeholder="Min. 8 characters"
+          autoComplete="new-password"
           error={errors.password?.message}
           required
         />
@@ -90,6 +95,7 @@ export function RegisterPage() {
           label="Confirm password"
           type="password"
           placeholder="••••••••"
+          autoComplete="new-password"
           error={errors.confirmPassword?.message}
           required
         />
@@ -101,7 +107,10 @@ export function RegisterPage() {
 
       <p className="mt-6 text-center text-sm text-slate-500">
         Already have an account?{" "}
-        <Link to={ROUTES.LOGIN} className="text-primary-600 font-medium hover:underline">
+        <Link
+          to={ROUTES.LOGIN}
+          className="text-primary-700 font-medium hover:text-primary-900 hover:underline"
+        >
           Sign in
         </Link>
       </p>

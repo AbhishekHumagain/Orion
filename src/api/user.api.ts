@@ -1,32 +1,95 @@
 import { apiClient } from "./client";
-import type {
-  ApiResponse,
-  PaginatedResponse,
-  User,
-  UserProfile,
-  UpdateProfileRequest,
-  ChangePasswordRequest,
-  PaginationParams,
-} from "@/types";
+import type { RegisterStudentRequest, RegisterTeacherRequest, BoUser } from "@/types";
 
-const BASE = "/users";
+// ─── User registration ────────────────────────────────────────────────────────
 
-export const userApi = {
-  getMe: () =>
-    apiClient.get<ApiResponse<UserProfile>>(`${BASE}/me`).then((r) => r.data),
+export const usersApi = {
+  /**
+   * POST /api/users/students
+   * Register a new student account.
+   * Assigns the "Student" realm role in Keycloak.
+   * Returns 201 Created on success, 409 if username/email already exists.
+   */
+  registerStudent: (body: RegisterStudentRequest) =>
+    apiClient
+      .post<void>("/users/students", body)
+      .then((r) => r.data),
 
-  updateProfile: (body: UpdateProfileRequest) =>
-    apiClient.put<ApiResponse<UserProfile>>(`${BASE}/me`, body).then((r) => r.data),
+  /**
+   * POST /api/users/teachers
+   * Register a new teacher account.
+   * Assigns the "Teacher" realm role in Keycloak.
+   * Returns 201 Created on success, 409 if username/email already exists.
+   */
+  registerTeacher: (body: RegisterTeacherRequest) =>
+    apiClient
+      .post<void>("/users/teachers", body)
+      .then((r) => r.data),
+};
 
-  changePassword: (body: ChangePasswordRequest) =>
-    apiClient.put<ApiResponse<null>>(`${BASE}/me/password`, body).then((r) => r.data),
+// ─── Back-office user management (SuperAdmin only) ───────────────────────────
 
-  getAll: (params?: PaginationParams) =>
-    apiClient.get<ApiResponse<PaginatedResponse<User>>>(`${BASE}`, { params }).then((r) => r.data),
+export const boUsersApi = {
+  /**
+   * GET /api-bo/users
+   * List all users in the Keycloak realm.
+   * Accessible by: SuperAdmin.
+   */
+  getAll: () =>
+    apiClient
+      .get<BoUser[]>("/api-bo/users", { baseURL: "" })  // override to hit /api-bo directly
+      .then((r) => r.data),
 
-  getById: (id: string) =>
-    apiClient.get<ApiResponse<User>>(`${BASE}/${id}`).then((r) => r.data),
+  /**
+   * DELETE /api-bo/users/{userId}
+   * Permanently delete a user from Keycloak.
+   * Accessible by: SuperAdmin.
+   */
+  delete: (userId: string) =>
+    apiClient
+      .delete<void>(`/api-bo/users/${userId}`, { baseURL: "" })
+      .then((r) => r.data),
+};
 
-  deactivate: (id: string) =>
-    apiClient.delete<ApiResponse<null>>(`${BASE}/${id}`).then((r) => r.data),
+// ─── File upload ─────────────────────────────────────────────────────────────
+
+export const fileApi = {
+  /**
+   * POST /api/fileupload/uploadimage
+   * Upload an image file (< 1 MB). Returns boolean success.
+   */
+  uploadImage: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return apiClient
+      .post<boolean>("/fileupload/uploadimage", form, {
+        headers: { "Content-Type": "multipart/form-data" },
+      })
+      .then((r) => r.data);
+  },
+
+  /**
+   * GET /api/fileupload/{id}
+   * Retrieve a file stream by ID.
+   */
+  getFileUrl: (id: string) => `${import.meta.env.VITE_API_BASE_URL}/api/fileupload/${id}`,
+};
+
+// ─── Utils ────────────────────────────────────────────────────────────────────
+
+export interface BizEnvironmentResponse {
+  success: boolean;
+  error?:  { code: string; message: string; traceId: string };
+  data?:   string;
+}
+
+export const utilsApi = {
+  /**
+   * GET /api/utils/biz-environment
+   * Fetch the current business environment string.
+   */
+  getBizEnvironment: () =>
+    apiClient
+      .get<BizEnvironmentResponse>("/utils/biz-environment")
+      .then((r) => r.data),
 };

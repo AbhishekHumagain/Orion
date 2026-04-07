@@ -7,7 +7,7 @@ import { AdminDashboard }   from "../components/AdminDashboard";
 export function DashboardPage() {
   const user = useAuthStore((s) => s.user);
 
-  if (user?.role === ROLES.ADMIN)   return <AdminDashboard />;
+  if (user?.role === ROLES.SUPER_ADMIN) return <AdminDashboard />;
   if (user?.role === ROLES.TEACHER) return <TeacherDashboard />;
   return <StudentDashboard />;
 }

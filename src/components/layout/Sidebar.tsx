@@ -1,5 +1,5 @@
 import { useState, useEffect, type ElementType } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   HomeIcon,
   Squares2X2Icon,
@@ -122,41 +122,68 @@ function containsPath(items: (NavGroup | NavLeaf)[], pathname: string): boolean 
 
 // ─── Sidebar component ────────────────────────────────────────────────────────
 export function Sidebar() {
-  const location     = useLocation();
-  const user         = useAuthStore((s) => s.user);
+  const location = useLocation();
+  const user     = useAuthStore((s) => s.user);
   const fullName = user ? `${user.firstName} ${user.lastName}` : "";
 
-  // Only sections (not toplinks) need open/close tracking
   const sections = NAVIGATION.filter((n): n is NavSection => n.kind === "section");
 
+  // Which section panels are expanded (chevron open/closed)
   const [openSections, setOpenSections] = useState<Set<string>>(
     () => new Set(sections.map((s) => s.id))
   );
 
-  // Accordion — only ONE group open at a time (null = all closed)
+  // Accordion — only ONE group open at a time (null = all collapsed)
   const [openGroup, setOpenGroup] = useState<string | null>(null);
 
-  // Auto-expand the group whose child matches the current route
-  useEffect(() => {
-    let matched: string | null = null;
-    sections.forEach((section) => {
-      section.items.forEach((item) => {
-        if (item.kind === "group" && containsPath(item.items, location.pathname)) {
-          matched = item.id;
-        }
-      });
-    });
-    if (matched) setOpenGroup(matched);
-  }, [location.pathname]);
+  // Which top-level item owns the highlight.
+  // null  → the "Home" toplink is active
+  // "id"  → the section with that id is active
+  const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
 
-  const toggleSection = (id: string) =>
+  // Sync highlight + open group whenever the route changes
+  useEffect(() => {
+    let matchedSection: string | null = null;
+    let matchedGroup:   string | null = null;
+
+    for (const nav of NAVIGATION) {
+      if (nav.kind !== "section") continue;
+      if (!containsPath(nav.items, location.pathname)) continue;
+
+      matchedSection = nav.id;
+      for (const child of nav.items) {
+        if (child.kind === "group" && containsPath(child.items, location.pathname)) {
+          matchedGroup = child.id;
+          break;
+        }
+      }
+      break;
+    }
+
+    if (matchedSection) {
+      setActiveSectionId(matchedSection);
+      // Ensure the parent section panel is open
+      setOpenSections((prev) => new Set([...prev, matchedSection!]));
+      // Open only the matched group (closes any other)
+      setOpenGroup(matchedGroup);
+    } else {
+      // Navigated to a toplink route (e.g. /dashboard) — clear section highlight
+      setActiveSectionId(null);
+      setOpenGroup(null);
+    }
+  }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const toggleSection = (id: string) => {
+    // Clicking a section header makes it the active top-level item
+    setActiveSectionId(id);
     setOpenSections((prev) => {
       const next = new Set(prev);
       next.has(id) ? next.delete(id) : next.add(id);
       return next;
     });
+  };
 
-  // Accordion toggle: opening a new group closes the previous one
+  // Accordion: opening a new group always collapses the previous one
   const toggleGroup = (id: string) =>
     setOpenGroup((prev) => (prev === id ? null : id));
 
@@ -176,24 +203,26 @@ export function Sidebar() {
           // ── Top-level direct link (e.g. Home → Dashboard) ────────────────
           if (item.kind === "toplink") {
             const Icon = item.icon;
+            // Active only when no section has taken over the highlight AND the
+            // URL matches — this prevents Home staying lit after clicking a section.
+            const isActive = activeSectionId === null && location.pathname === item.path;
             return (
-              <NavLink
+              <Link
                 key={item.path}
                 to={item.path}
-                className={({ isActive }) =>
-                  cn(
-                    "flex items-center gap-2.5 px-4 py-2.5 mb-0.5",
-                    "border-l-[3px] transition-colors duration-150",
-                    "tracking-widest uppercase text-[11px] font-bold",
-                    isActive
-                      ? "border-l-primary-900 bg-primary-900/10 text-primary-900"
-                      : "border-l-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-                  )
-                }
+                onClick={() => setActiveSectionId(null)}
+                className={cn(
+                  "flex items-center gap-2.5 px-4 py-2.5 mb-0.5",
+                  "border-l-[3px] transition-colors duration-150",
+                  "tracking-widest uppercase text-[11px] font-bold",
+                  isActive
+                    ? "border-l-primary-900 bg-primary-900/10 text-primary-900"
+                    : "border-l-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                )}
               >
                 <Icon className="w-[18px] h-[18px] flex-shrink-0" />
                 {item.label}
-              </NavLink>
+              </Link>
             );
           }
 
@@ -201,7 +230,11 @@ export function Sidebar() {
           const section     = item;
           const SectionIcon = section.icon;
           const isOpen      = openSections.has(section.id);
-          const hasActive   = containsPath(section.items, location.pathname);
+          // Section is "active" when the user explicitly clicked it OR a child
+          // route is currently matched — NOT just because the panel is open.
+          const isSectionActive =
+            activeSectionId === section.id ||
+            containsPath(section.items, location.pathname);
 
           return (
             <div key={section.id} className="mb-0.5">
@@ -213,7 +246,7 @@ export function Sidebar() {
                   "w-full flex items-center gap-2.5 px-4 py-2.5",
                   "border-l-[3px] transition-colors duration-150 select-none",
                   "tracking-widest uppercase text-[11px] font-bold",
-                  isOpen || hasActive
+                  isSectionActive
                     ? "border-l-primary-900 bg-primary-900/10 text-primary-900"
                     : "border-l-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-800"
                 )}

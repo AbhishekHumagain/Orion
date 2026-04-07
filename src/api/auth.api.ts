@@ -67,4 +67,14 @@ export const authApi = {
     apiClient
       .post<KeycloakTokenResponse>("/auth/google/callback", body)
       .then((r) => r.data),
+
+  /**
+   * POST /api/auth/forgot-password
+   * Send a password-reset email to the given address.
+   * Returns 204 No Content on success.
+   */
+  forgotPassword: (email: string) =>
+    apiClient
+      .post<void>("/auth/forgot-password", { email })
+      .then((r) => r.data),
 };

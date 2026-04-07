@@ -7,29 +7,30 @@ import { useUIStore } from "@/store";
 import { cn } from "@/lib/utils";
 
 export function AppLayout() {
-  const { sidebarOpen } = useUIStore();
+  const { sidebarOpen, setSidebarOpen } = useUIStore();
 
   return (
     <div className="flex h-screen overflow-hidden bg-surface-muted">
-      {/* Sidebar */}
+
+      {/* ── Sidebar (always visible on lg, togglable on mobile) ─────────── */}
       <div
         className={cn(
-          "flex-shrink-0 transition-all duration-200",
-          sidebarOpen ? "block" : "hidden lg:block"
+          "fixed inset-y-0 left-0 z-30 transition-transform duration-200 lg:static lg:translate-x-0",
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
         <Sidebar />
       </div>
 
-      {/* Mobile sidebar overlay */}
+      {/* Mobile overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/30 z-10 lg:hidden"
-          onClick={() => useUIStore.getState().setSidebarOpen(false)}
+          className="fixed inset-0 z-20 bg-black/30 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      {/* Main content */}
+      {/* ── Main column ──────────────────────────────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <Header />
 
@@ -37,7 +38,7 @@ export function AppLayout() {
           <Suspense
             fallback={
               <div className="flex h-full items-center justify-center">
-                <Spinner size="lg" className="text-primary-500" />
+                <Spinner size="lg" className="text-primary-900" />
               </div>
             }
           >

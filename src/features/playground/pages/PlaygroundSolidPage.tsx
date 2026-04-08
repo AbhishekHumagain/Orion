@@ -1,12 +1,11 @@
-import { Card } from "@/components/ui/Card";
+import { PlaygroundLayout } from "../components/PlaygroundLayout";
 
 export function PlaygroundSolidPage() {
   return (
-    <div className="space-y-6">
-      <h1 className="heading-2">SOLID Principles</h1>
-      <Card variant="bordered">
-        <p className="body-sm text-slate-400">SOLID principles playground coming soon.</p>
-      </Card>
-    </div>
+    <PlaygroundLayout
+      category="SOLID"
+      title="SOLID Principles"
+      description="Explore the five SOLID design principles with hands-on Python examples. Understand why these principles lead to cleaner, more maintainable code."
+    />
   );
 }

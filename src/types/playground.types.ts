@@ -46,10 +46,12 @@ export interface PlaygroundLesson {
   title: string;
   description: string;
   category: PlaygroundCategory;
-  difficulty: string;
+  categoryName?: string;
   orderIndex: number;
-  isActive: boolean;
-  codeExamplesCount: number;
+  exampleCount: number;
+  // optional fields that may or may not be present
+  difficulty?: string;
+  isActive?: boolean;
 }
 
 export interface PlaygroundCodeExample {
@@ -59,11 +61,13 @@ export interface PlaygroundCodeExample {
   description: string;
   code: string;
   language: string;
-  expectedOutput: string;
+  expectedOutput?: string;
   orderIndex: number;
   isEditable: boolean;
 }
 
 export interface PlaygroundLessonDetail extends PlaygroundLesson {
-  codeExamples: PlaygroundCodeExample[];
+  // API may return either field name
+  codeExamples?: PlaygroundCodeExample[];
+  examples?:     PlaygroundCodeExample[];
 }

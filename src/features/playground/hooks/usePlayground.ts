@@ -14,9 +14,8 @@ export const playgroundKeys = {
 
 export function useLessons(category: PlaygroundCategory) {
   return useQuery({
-    queryKey: playgroundKeys.lessons(category),
-    queryFn:  () => playgroundApi.getLessons(category),
-    select:   (res) => res.data,
+    queryKey:  playgroundKeys.lessons(category),
+    queryFn:   () => playgroundApi.getLessons(category),
     staleTime: 5 * 60 * 1000, // 5 min
   });
 }
@@ -25,7 +24,6 @@ export function useLesson(lessonId: string | null) {
   return useQuery({
     queryKey: playgroundKeys.lesson(lessonId ?? ""),
     queryFn:  () => playgroundApi.getLesson(lessonId!),
-    select:   (res) => res.data,
     enabled:  !!lessonId,
   });
 }

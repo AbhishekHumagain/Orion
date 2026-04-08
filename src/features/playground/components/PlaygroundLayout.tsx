@@ -204,7 +204,7 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
     executionTimeMs: null as number | null,
   });
 
-  const { data: lessonDetail, isLoading: lessonLoading } = useLesson(selectedLessonId);
+  const { data: lessonDetail, isLoading: lessonLoading, isError: lessonError } = useLesson(selectedLessonId);
   const { mutate: executeCode, isPending: isRunning } = useExecuteCode();
 
   // Auto-select first lesson once loaded
@@ -216,9 +216,10 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
 
   // When lesson detail changes, load first example's code and reset state
   useEffect(() => {
-    if (lessonDetail?.codeExamples?.length) {
+    const exs = lessonDetail?.codeExamples ?? lessonDetail?.examples ?? [];
+    if (exs.length) {
       setActiveExampleIdx(0);
-      setCode(lessonDetail.codeExamples[0].code ?? "");
+      setCode(exs[0].code ?? "");
       setHasRun(false);
       setOutput({ stdout: "", stderr: "", exitCode: null, executionTimeMs: null });
     }
@@ -226,7 +227,8 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
 
   // When example tab changes, load that example's code
   useEffect(() => {
-    const example = lessonDetail?.codeExamples?.[activeExampleIdx];
+    const exs = lessonDetail?.codeExamples ?? lessonDetail?.examples ?? [];
+    const example = exs[activeExampleIdx];
     if (example) {
       setCode(example.code ?? "");
       setHasRun(false);
@@ -234,8 +236,11 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
     }
   }, [activeExampleIdx]);
 
-  const activeExample: PlaygroundCodeExample | undefined =
-    lessonDetail?.codeExamples?.[activeExampleIdx];
+  // Normalise: API may use either "codeExamples" or "examples"
+  const examples: PlaygroundCodeExample[] =
+    lessonDetail?.codeExamples ?? lessonDetail?.examples ?? [];
+
+  const activeExample: PlaygroundCodeExample | undefined = examples[activeExampleIdx];
 
   const editorLanguage =
     activeExample?.language?.toLowerCase() === "csharp" ? "csharp"
@@ -251,12 +256,11 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
       },
       {
         onSuccess: (res) => {
-          const data = res.data;
           setOutput({
-            stdout:         data.stdout ?? "",
-            stderr:         data.stderr ?? "",
-            exitCode:       data.exitCode ?? null,
-            executionTimeMs: data.executionTimeMs ?? null,
+            stdout:          res.stdout ?? "",
+            stderr:          res.stderr ?? "",
+            exitCode:        res.exitCode ?? null,
+            executionTimeMs: res.executionTimeMs ?? null,
           });
         },
         onError: () => {
@@ -310,6 +314,10 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
             <div className="flex items-center justify-center flex-1">
               <Spinner size="lg" className="text-primary-500" />
             </div>
+          ) : lessonError ? (
+            <Card variant="flat" padding="lg">
+              <p className="text-sm text-red-500 text-center">Failed to load lesson. Please try again.</p>
+            </Card>
           ) : lessonDetail ? (
             <>
               {/* Lesson info */}
@@ -331,7 +339,7 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
               </div>
 
               {/* Example tabs + description */}
-              {lessonDetail.codeExamples?.length > 0 && (
+              {examples.length > 0 && (
                 <>
                   {activeExample?.description && (
                     <p className="text-sm text-slate-600 bg-blue-50 border border-blue-100 rounded-lg px-3 py-2">
@@ -343,7 +351,7 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
                   <Card variant="bordered" padding="none" className="flex flex-col overflow-hidden">
                     {/* Tabs */}
                     <ExampleTabs
-                      examples={lessonDetail.codeExamples}
+                      examples={examples}
                       activeIndex={activeExampleIdx}
                       onSelect={(i) => setActiveExampleIdx(i)}
                     />
@@ -429,7 +437,7 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
                 </>
               )}
 
-              {lessonDetail.codeExamples?.length === 0 && (
+              {examples.length === 0 && (
                 <Card variant="flat" padding="lg">
                   <p className="text-sm text-slate-400 text-center">No code examples for this lesson yet.</p>
                 </Card>

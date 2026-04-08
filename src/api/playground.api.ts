@@ -9,23 +9,26 @@ import type {
   PlaygroundLesson,
   PlaygroundLessonDetail,
 } from "@/types";
+// Note: ApiResponse is still used by the snippets endpoints
 
 const BASE = "/playground";
 
 export const playgroundApi = {
   // ─── Execute code ────────────────────────────────────────────────────────────
+  // Returns plain ExecuteCodeResponse (no ApiResponse wrapper)
   execute: (body: ExecuteCodeRequest) =>
-    apiClient.post<ApiResponse<ExecuteCodeResponse>>(`${BASE}/execute`, body).then((r) => r.data),
+    apiClient.post<ExecuteCodeResponse>(`${BASE}/execute`, body).then((r) => r.data),
 
   // ─── Lessons ─────────────────────────────────────────────────────────────────
+  // NOTE: these endpoints return the payload directly (no ApiResponse wrapper)
   getLessons: (category: PlaygroundCategory) =>
     apiClient
-      .get<ApiResponse<PlaygroundLesson[]>>(`${BASE}/lessons`, { params: { category } })
+      .get<PlaygroundLesson[]>(`${BASE}/lessons`, { params: { category } })
       .then((r) => r.data),
 
   getLesson: (lessonId: string) =>
     apiClient
-      .get<ApiResponse<PlaygroundLessonDetail>>(`${BASE}/lessons/${lessonId}`)
+      .get<PlaygroundLessonDetail>(`${BASE}/lessons/${lessonId}`)
       .then((r) => r.data),
 
   // ─── Snippets ─────────────────────────────────────────────────────────────────

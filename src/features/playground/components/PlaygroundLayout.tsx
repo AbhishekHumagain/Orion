@@ -121,14 +121,13 @@ function ExampleTabs({
 // ─── Output Panel ─────────────────────────────────────────────────────────────
 
 function OutputPanel({
-  stdout, stderr, exitCode, executionTimeMs, isRunning, hasRun,
+  output, error, exitCode, isRunning, hasRun,
 }: {
-  stdout: string;
-  stderr: string;
+  output:   string;
+  error:    string | null;
   exitCode: number | null;
-  executionTimeMs: number | null;
   isRunning: boolean;
-  hasRun: boolean;
+  hasRun:    boolean;
 }) {
   if (isRunning) {
     return (
@@ -146,7 +145,7 @@ function OutputPanel({
     );
   }
 
-  const success = !stderr && (exitCode === null || exitCode === 0);
+  const success = !error && (exitCode === null || exitCode === 0);
   return (
     <div>
       {/* Status bar */}
@@ -155,20 +154,19 @@ function OutputPanel({
           {success ? "● Completed" : "● Error"}
         </span>
         {exitCode !== null && <span className="text-slate-500">exit {exitCode}</span>}
-        {executionTimeMs !== null && <span className="text-slate-500">{executionTimeMs}ms</span>}
       </div>
 
-      {stdout && (
+      {output && (
         <pre className="px-4 py-3 text-sm font-mono text-green-300 whitespace-pre-wrap break-words max-h-48 overflow-auto">
-          {stdout}
+          {output}
         </pre>
       )}
-      {stderr && (
+      {error && (
         <pre className="px-4 py-3 text-sm font-mono text-red-400 whitespace-pre-wrap break-words max-h-40 overflow-auto bg-red-950/30">
-          {stderr}
+          {error}
         </pre>
       )}
-      {!stdout && !stderr && (
+      {!output && !error && (
         <p className="px-4 py-3 text-sm text-slate-500 italic">No output produced.</p>
       )}
     </div>
@@ -185,7 +183,7 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
   const [hasRun, setHasRun]                       = useState(false);
   const [autoRun, setAutoRun]                     = useState(false);
   const [output, setOutput] = useState({
-    stdout: "", stderr: "", exitCode: null as number | null, executionTimeMs: null as number | null,
+    output: "", error: "" as string | null, exitCode: null as number | null,
   });
 
   const { data: lessonDetail, isLoading: lessonLoading, isError: lessonError } =
@@ -228,7 +226,7 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
 
   function resetOutput() {
     setHasRun(false);
-    setOutput({ stdout: "", stderr: "", exitCode: null, executionTimeMs: null });
+    setOutput({ output: "", error: null, exitCode: null });
   }
 
   const runCode = useCallback((currentCode: string) => {
@@ -239,14 +237,13 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
       {
         onSuccess: (res) => {
           setOutput({
-            stdout:          res.stdout          ?? "",
-            stderr:          res.stderr          ?? "",
-            exitCode:        res.exitCode        ?? null,
-            executionTimeMs: res.executionTimeMs ?? null,
+            output:   res.output   ?? "",
+            error:    res.error    ?? null,
+            exitCode: res.exitCode ?? null,
           });
         },
         onError: () => {
-          setOutput({ stdout: "", stderr: "Execution failed. Please check your code.", exitCode: 1, executionTimeMs: null });
+          setOutput({ output: "", error: "Execution failed. Please check your code.", exitCode: 1 });
         },
       }
     );
@@ -414,10 +411,9 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
                   )}
                 </div>
                 <OutputPanel
-                  stdout={output.stdout}
-                  stderr={output.stderr}
+                  output={output.output}
+                  error={output.error}
                   exitCode={output.exitCode}
-                  executionTimeMs={output.executionTimeMs}
                   isRunning={isRunning}
                   hasRun={hasRun}
                 />

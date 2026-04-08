@@ -1,12 +1,11 @@
-import { Card } from "@/components/ui/Card";
+import { PlaygroundLayout } from "../components/PlaygroundLayout";
 
 export function PlaygroundOopPage() {
   return (
-    <div className="space-y-6">
-      <h1 className="heading-2">OOP — Object-Oriented Programming</h1>
-      <Card variant="bordered">
-        <p className="body-sm text-slate-400">OOP playground coming soon.</p>
-      </Card>
-    </div>
+    <PlaygroundLayout
+      category="OOP"
+      title="OOP — Object-Oriented Programming"
+      description="Learn the four pillars of OOP through interactive Python examples. Edit and run the code to see how each concept works in practice."
+    />
   );
 }

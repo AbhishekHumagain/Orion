@@ -1,12 +1,11 @@
-import { Card } from "@/components/ui/Card";
+import { PlaygroundLayout } from "../components/PlaygroundLayout";
 
 export function PlaygroundPatternsPage() {
   return (
-    <div className="space-y-6">
-      <h1 className="heading-2">Design Patterns</h1>
-      <Card variant="bordered">
-        <p className="body-sm text-slate-400">Design patterns playground coming soon.</p>
-      </Card>
-    </div>
+    <PlaygroundLayout
+      category="DesignPatterns"
+      title="Design Patterns"
+      description="Study classic GoF design patterns — Creational, Structural, and Behavioral — with runnable Python implementations you can modify and experiment with."
+    />
   );
 }

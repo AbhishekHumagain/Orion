@@ -18,10 +18,12 @@ export interface ExecuteCodeRequest {
 }
 
 export interface ExecuteCodeResponse {
-  stdout: string;
-  stderr: string;
+  success:  boolean;
+  output:   string;
+  error:    string | null;
   exitCode: number;
-  executionTimeMs: number;
+  language: string;
+  version:  string;
 }
 
 export interface SaveSnippetRequest {

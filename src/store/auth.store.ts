@@ -5,10 +5,20 @@ import type { AuthUser, KeycloakTokenResponse, OidcUserInfo, UserRole } from "@/
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-/** Extract the first matching app role from Keycloak realm_access.roles */
-function extractRole(roles: string[]): UserRole {
-  if (roles.includes("SuperAdmin")) return "SuperAdmin";
-  if (roles.includes("Teacher"))    return "Teacher";
+/** Extract the first matching app role from Keycloak claims.
+ *  Keycloak's /userinfo endpoint returns roles as a flat top-level array.
+ *  The JWT itself nests them under realm_access.roles.
+ *  We check both so the same function works in either context.
+ */
+function extractRole(info: OidcUserInfo): UserRole {
+  // 1. Flat top-level roles[] — what /userinfo typically returns
+  const flat = info.roles ?? [];
+  // 2. Nested realm_access.roles — present in the raw JWT payload
+  const nested = info.realm_access?.roles ?? [];
+  const all = [...flat, ...nested];
+
+  if (all.includes("SuperAdmin")) return "SuperAdmin";
+  if (all.includes("Teacher"))    return "Teacher";
   return "Student";
 }
 
@@ -41,7 +51,7 @@ export function normalizeUser(info: OidcUserInfo): AuthUser {
     email:      info.email,
     firstName:  info.given_name,
     lastName:   info.family_name,
-    role:       extractRole(info.realm_access?.roles ?? []),
+    role:       extractRole(info),
     avatarUrl:  info.picture,
   };
 }

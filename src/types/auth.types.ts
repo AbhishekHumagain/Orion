@@ -31,9 +31,11 @@ export interface OidcUserInfo {
   preferred_username: string;       // username
   given_name:         string;
   family_name:        string;
+  // Keycloak may return roles in either (or both) of these shapes:
   realm_access?: {
-    roles: string[];                // e.g. ["Student", "offline_access", ...]
+    roles: string[];                // nested: e.g. { roles: ["Teacher", ...] }
   };
+  roles?: string[];                 // flat top-level array (returned by /userinfo endpoint)
   picture?: string;
 }
 

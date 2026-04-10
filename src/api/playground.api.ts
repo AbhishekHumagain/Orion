@@ -8,36 +8,71 @@ import type {
   PlaygroundCategory,
   PlaygroundLesson,
   PlaygroundLessonDetail,
+  CreateLessonRequest,
+  CreateExampleRequest,
+  UpdateExampleRequest,
+  SaveExampleRequest,
 } from "@/types";
-// Note: ApiResponse is still used by the snippets endpoints
 
-const BASE = "/playground";
+// Public routes live under /api/playground  (apiClient baseURL = BASE_URL/api)
+const PUB = "/playground";
+
+// Admin routes live under /api-bo/playground  — must override baseURL to ""
+// so the full path "/api-bo/playground/..." is used as-is.
+const BO  = "/api-bo/playground";
+const BO_OPTS = { baseURL: "" } as const;
 
 export const playgroundApi = {
-  // ─── Execute code ────────────────────────────────────────────────────────────
-  // Returns plain ExecuteCodeResponse (no ApiResponse wrapper)
+  // ─── Execute  (Student + Teacher — POST /api/playground/execute) ─────────────
   execute: (body: ExecuteCodeRequest) =>
-    apiClient.post<ExecuteCodeResponse>(`${BASE}/execute`, body).then((r) => r.data),
+    apiClient
+      .post<ExecuteCodeResponse>(`${PUB}/execute`, body)
+      .then((r) => r.data),
 
-  // ─── Lessons ─────────────────────────────────────────────────────────────────
-  // NOTE: these endpoints return the payload directly (no ApiResponse wrapper)
+  // ─── Lessons — read  (Student + Teacher) ─────────────────────────────────────
   getLessons: (category: PlaygroundCategory) =>
     apiClient
-      .get<PlaygroundLesson[]>(`${BASE}/lessons`, { params: { category } })
+      .get<PlaygroundLesson[]>(`${PUB}/lessons`, { params: { category } })
       .then((r) => r.data),
 
   getLesson: (lessonId: string) =>
     apiClient
-      .get<PlaygroundLessonDetail>(`${BASE}/lessons/${lessonId}`)
+      .get<PlaygroundLessonDetail>(`${PUB}/lessons/${lessonId}`)
       .then((r) => r.data),
 
-  // ─── Snippets ─────────────────────────────────────────────────────────────────
+  // ─── Lessons — create  (Teacher / SuperAdmin — POST /api-bo/playground/lessons)
+  createLesson: (body: CreateLessonRequest) =>
+    apiClient
+      .post<PlaygroundLesson>(`${BO}/lessons`, body, BO_OPTS)
+      .then((r) => r.data),
+
+  // ─── Examples — create  (Teacher / SuperAdmin — POST /api-bo/playground/examples)
+  // lessonId is included in the body per the Swagger spec
+  createExample: (body: CreateExampleRequest) =>
+    apiClient
+      .post<void>(`${BO}/examples`, body, BO_OPTS)
+      .then((r) => r.data),
+
+  // ─── Examples — full update  (Teacher / SuperAdmin — PUT /api-bo/playground/examples/{id})
+  updateExample: (exampleId: string, body: UpdateExampleRequest) =>
+    apiClient
+      .put<void>(`${BO}/examples/${exampleId}`, body, BO_OPTS)
+      .then((r) => r.data),
+
+  // ─── Examples — save after testing  (Teacher / SuperAdmin — PATCH /api-bo/playground/examples/{id}/save)
+  // Teacher workflow: run code → verify output → call this to persist code + expectedOutput
+  saveExample: (exampleId: string, body: SaveExampleRequest) =>
+    apiClient
+      .patch<void>(`${BO}/examples/${exampleId}/save`, body, BO_OPTS)
+      .then((r) => r.data),
+
+  // ─── Snippets  (personal scratch-pad, Student) ───────────────────────────────
   getSnippets: () =>
-    apiClient.get<ApiResponse<CodeSnippet[]>>(`${BASE}/snippets`).then((r) => r.data),
+    apiClient.get<ApiResponse<CodeSnippet[]>>(`${PUB}/snippets`).then((r) => r.data),
 
   saveSnippet: (body: SaveSnippetRequest) =>
-    apiClient.post<ApiResponse<CodeSnippet>>(`${BASE}/snippets`, body).then((r) => r.data),
+    apiClient.post<ApiResponse<CodeSnippet>>(`${PUB}/snippets`, body).then((r) => r.data),
 
   deleteSnippet: (id: string) =>
-    apiClient.delete<ApiResponse<null>>(`${BASE}/snippets/${id}`).then((r) => r.data),
+    apiClient.delete<ApiResponse<null>>(`${PUB}/snippets/${id}`).then((r) => r.data),
 };

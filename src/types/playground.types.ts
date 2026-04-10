@@ -41,6 +41,45 @@ export interface CodeSnippet {
   createdAt: string;
 }
 
+// ─── Teacher CRUD request types (backed by /api-bo/playground/*) ──────────────
+
+/** POST /api-bo/playground/lessons */
+export interface CreateLessonRequest {
+  title:        string;
+  description:  string;
+  category:     PlaygroundCategory;
+  orderIndex?:  number;
+  isPublished?: boolean;
+}
+
+/** POST /api-bo/playground/examples  (lessonId goes in the body) */
+export interface CreateExampleRequest {
+  lessonId:        string;
+  title:           string;
+  description:     string;
+  code:            string;
+  language:        string;
+  expectedOutput?: string;
+  orderIndex?:     number;
+  isEditable?:     boolean;
+}
+
+/** PUT /api-bo/playground/examples/{id}  — full update */
+export interface UpdateExampleRequest {
+  title?:          string;
+  description?:    string;
+  code?:           string;
+  expectedOutput?: string;
+  orderIndex?:     number;
+  isEditable?:     boolean;
+}
+
+/** PATCH /api-bo/playground/examples/{id}/save  — teacher save after testing */
+export interface SaveExampleRequest {
+  code:             string;
+  expectedOutput?:  string;
+}
+
 // ─── Lesson types (from /api/playground/lessons) ──────────────────────────────
 
 export interface PlaygroundLesson {

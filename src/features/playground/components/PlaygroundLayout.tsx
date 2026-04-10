@@ -1,11 +1,21 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Editor from "@monaco-editor/react";
 import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
 import { cn } from "@/lib/utils";
-import { useLessons, useLesson, useExecuteCode } from "../hooks/usePlayground";
-import type { BadgeVariant } from "@/components/ui/Badge";
+import { useAuthStore } from "@/store";
+import {
+  useLessons,
+  useLesson,
+  useExecuteCode,
+  useSaveExample,
+  useCreateLesson,
+  useCreateExample,
+} from "../hooks/usePlayground";
+import { LessonFormModal } from "./LessonFormModal";
+import { ExampleFormModal } from "./ExampleFormModal";
 import type { PlaygroundCategory, PlaygroundLesson, PlaygroundCodeExample } from "@/types";
+import type { BadgeVariant } from "@/components/ui/Badge";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -17,11 +27,11 @@ interface PlaygroundLayoutProps {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function difficultyBadge(difficulty: string): BadgeVariant {
-  const d = difficulty?.toLowerCase();
-  if (d === "beginner" || d === "easy")           return "success";
-  if (d === "intermediate" || d === "medium")     return "warning";
-  if (d === "advanced" || d === "hard")           return "error";
+function difficultyBadge(d = ""): BadgeVariant {
+  const v = d.toLowerCase();
+  if (v === "beginner" || v === "easy")       return "success";
+  if (v === "intermediate" || v === "medium") return "warning";
+  if (v === "advanced" || v === "hard")       return "error";
   return "default";
 }
 
@@ -37,12 +47,14 @@ function useDebounce<T>(value: T, delay: number): T {
 // ─── Lesson Sidebar ───────────────────────────────────────────────────────────
 
 function LessonSidebar({
-  lessons, selectedId, onSelect, loading,
+  lessons, selectedId, onSelect, loading, isTeacher, onAddLesson,
 }: {
-  lessons: PlaygroundLesson[];
+  lessons:    PlaygroundLesson[];
   selectedId: string | null;
-  onSelect: (id: string) => void;
-  loading: boolean;
+  onSelect:   (id: string) => void;
+  loading:    boolean;
+  isTeacher:  boolean;
+  onAddLesson:() => void;
 }) {
   if (loading) {
     return (
@@ -51,55 +63,69 @@ function LessonSidebar({
       </div>
     );
   }
-  if (!lessons.length) {
-    return <p className="text-sm text-slate-400 px-3 py-4">No lessons available.</p>;
-  }
+
   return (
-    <ul className="space-y-0.5">
-      {lessons.map((lesson, i) => (
-        <li key={lesson.id}>
-          <button
-            onClick={() => onSelect(lesson.id)}
-            className={cn(
-              "w-full text-left px-3 py-2.5 rounded-lg transition-all duration-150",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400",
-              selectedId === lesson.id
-                ? "bg-primary-600 text-white shadow-sm"
-                : "hover:bg-slate-100 text-slate-700"
-            )}
-          >
-            <div className="flex items-center gap-2">
-              <span className={cn(
-                "flex-shrink-0 w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center",
+    <div className="flex flex-col h-full">
+      <ul className="flex-1 space-y-0.5 overflow-y-auto">
+        {lessons.length === 0 && (
+          <li className="px-3 py-4 text-sm text-slate-400">No lessons yet.</li>
+        )}
+        {lessons.map((lesson, i) => (
+          <li key={lesson.id}>
+            <button
+              onClick={() => onSelect(lesson.id)}
+              className={cn(
+                "w-full text-left px-3 py-2.5 rounded-lg transition-all duration-150",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400",
                 selectedId === lesson.id
-                  ? "bg-white/20 text-white"
-                  : "bg-slate-200 text-slate-500"
-              )}>
-                {i + 1}
-              </span>
-              <span className="text-sm font-medium leading-snug truncate">
-                {lesson.title}
-              </span>
-            </div>
+                  ? "bg-primary-600 text-white shadow-sm"
+                  : "hover:bg-slate-100 text-slate-700"
+              )}
+            >
+              <div className="flex items-center gap-2">
+                <span className={cn(
+                  "flex-shrink-0 w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center",
+                  selectedId === lesson.id ? "bg-white/20 text-white" : "bg-slate-200 text-slate-500"
+                )}>
+                  {i + 1}
+                </span>
+                <span className="text-sm font-medium leading-snug truncate">{lesson.title}</span>
+              </div>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {isTeacher && (
+        <div className="pt-2 mt-2 border-t border-slate-100">
+          <button
+            onClick={onAddLesson}
+            className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
+          >
+            <svg className="w-3.5 h-3.5" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/>
+            </svg>
+            Add Lesson
           </button>
-        </li>
-      ))}
-    </ul>
+        </div>
+      )}
+    </div>
   );
 }
 
 // ─── Example Tabs ─────────────────────────────────────────────────────────────
 
 function ExampleTabs({
-  examples, activeIndex, onSelect,
+  examples, activeIndex, onSelect, isTeacher, onAddExample,
 }: {
-  examples: PlaygroundCodeExample[];
+  examples:    PlaygroundCodeExample[];
   activeIndex: number;
-  onSelect: (i: number) => void;
+  onSelect:    (i: number) => void;
+  isTeacher:   boolean;
+  onAddExample:() => void;
 }) {
-  if (examples.length <= 1) return null;
   return (
-    <div className="flex border-b border-slate-700 bg-slate-800 px-2 pt-1">
+    <div className="flex items-center border-b border-slate-700 bg-slate-800 px-2 pt-1 gap-1 min-h-[36px]">
       {examples.map((ex, i) => (
         <button
           key={ex.id}
@@ -114,6 +140,17 @@ function ExampleTabs({
           {ex.title || `Example ${i + 1}`}
         </button>
       ))}
+      {isTeacher && (
+        <button
+          onClick={onAddExample}
+          title="Add example"
+          className="ml-1 w-5 h-5 flex items-center justify-center rounded text-slate-400 hover:text-primary-300 hover:bg-slate-700 transition-colors flex-shrink-0"
+        >
+          <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/>
+          </svg>
+        </button>
+      )}
     </div>
   );
 }
@@ -121,13 +158,14 @@ function ExampleTabs({
 // ─── Output Panel ─────────────────────────────────────────────────────────────
 
 function OutputPanel({
-  output, error, exitCode, isRunning, hasRun,
+  output, error, exitCode, isRunning, hasRun, onClear,
 }: {
-  output:   string;
-  error:    string | null;
-  exitCode: number | null;
+  output:    string;
+  error:     string | null;
+  exitCode:  number | null;
   isRunning: boolean;
   hasRun:    boolean;
+  onClear:   () => void;
 }) {
   if (isRunning) {
     return (
@@ -140,7 +178,7 @@ function OutputPanel({
   if (!hasRun) {
     return (
       <p className="px-4 py-4 text-sm text-slate-500 italic">
-        Press <kbd className="px-1.5 py-0.5 text-xs bg-slate-700 text-slate-300 rounded border border-slate-600">▶ Run</kbd> or enable auto-run to see output.
+        Press <kbd className="px-1.5 py-0.5 text-xs bg-slate-700 text-slate-300 rounded border border-slate-600">▶ Run</kbd> to execute the code.
       </p>
     );
   }
@@ -148,16 +186,19 @@ function OutputPanel({
   const success = !error && (exitCode === null || exitCode === 0);
   return (
     <div>
-      {/* Status bar */}
-      <div className="flex items-center gap-3 px-4 py-1.5 bg-slate-800 border-b border-slate-700 text-xs">
-        <span className={cn("font-semibold", success ? "text-green-400" : "text-red-400")}>
-          {success ? "● Completed" : "● Error"}
-        </span>
-        {exitCode !== null && <span className="text-slate-500">exit {exitCode}</span>}
+      <div className="flex items-center justify-between px-4 py-1.5 bg-slate-800 border-b border-slate-700 text-xs">
+        <div className="flex items-center gap-3">
+          <span className={cn("font-semibold", success ? "text-green-400" : "text-red-400")}>
+            {success ? "● Completed" : "● Error"}
+          </span>
+          {exitCode !== null && <span className="text-slate-500">exit {exitCode}</span>}
+        </div>
+        <button onClick={onClear} className="text-slate-500 hover:text-slate-300 transition-colors">
+          Clear
+        </button>
       </div>
-
       {output && (
-        <pre className="px-4 py-3 text-sm font-mono text-green-300 whitespace-pre-wrap break-words max-h-48 overflow-auto">
+        <pre className="px-4 py-3 text-sm font-mono text-green-300 whitespace-pre-wrap break-words max-h-44 overflow-auto">
           {output}
         </pre>
       )}
@@ -176,52 +217,75 @@ function OutputPanel({
 // ─── Main layout ──────────────────────────────────────────────────────────────
 
 export function PlaygroundLayout({ category, title, description }: PlaygroundLayoutProps) {
+  const user      = useAuthStore((s) => s.user);
+  const isTeacher = user?.role === "Teacher" || user?.role === "SuperAdmin";
+
   const { data: lessons = [], isLoading: lessonsLoading } = useLessons(category);
-  const [selectedLessonId, setSelectedLessonId]   = useState<string | null>(null);
-  const [activeExampleIdx, setActiveExampleIdx]   = useState(0);
-  const [code, setCode]                           = useState<string>("");
-  const [hasRun, setHasRun]                       = useState(false);
-  const [autoRun, setAutoRun]                     = useState(false);
+
+  const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
+  const [activeExampleIdx, setActiveExampleIdx] = useState(0);
+  const [code, setCode]                         = useState("");
+  const [savedCode, setSavedCode]               = useState("");
+  const [hasRun, setHasRun]                     = useState(false);
+  const [autoRun, setAutoRun]                   = useState(false);
   const [output, setOutput] = useState({
-    output: "", error: "" as string | null, exitCode: null as number | null,
+    output: "", error: null as string | null, exitCode: null as number | null,
   });
+
+  // Modals
+  const [lessonModalOpen, setLessonModalOpen]   = useState(false);
+  const [exampleModalOpen, setExampleModalOpen] = useState(false);
 
   const { data: lessonDetail, isLoading: lessonLoading, isError: lessonError } =
     useLesson(selectedLessonId);
+
   const { mutate: executeCode, isPending: isRunning } = useExecuteCode();
+  const { mutate: saveExample,  isPending: isSaving  } = useSaveExample(selectedLessonId ?? "");
+  const { mutate: createLesson }  = useCreateLesson(category);
+  const { mutate: createExample } = useCreateExample(selectedLessonId ?? "");
 
   // Normalise field name: API may return "codeExamples" or "examples"
   const examples: PlaygroundCodeExample[] =
     lessonDetail?.codeExamples ?? lessonDetail?.examples ?? [];
   const activeExample = examples[activeExampleIdx];
-  const editorLang = activeExample?.language?.toLowerCase() === "csharp"
+  const editorLang    = activeExample?.language?.toLowerCase() === "csharp"
     ? "csharp"
     : activeExample?.language?.toLowerCase() ?? "python";
 
-  // Auto-select first lesson
+  // Track unsaved changes (teacher only)
+  const isDirty = isTeacher && code !== savedCode;
+
+  // Auto-select first lesson when list loads
   useEffect(() => {
     if (lessons.length > 0 && !selectedLessonId) {
       setSelectedLessonId(lessons[0].id);
     }
   }, [lessons, selectedLessonId]);
 
-  // Load code when lesson detail arrives
+  // Load code when lesson detail arrives (lesson changed)
   useEffect(() => {
     const exs = lessonDetail?.codeExamples ?? lessonDetail?.examples ?? [];
     if (exs.length) {
       setActiveExampleIdx(0);
-      setCode(exs[0].code ?? "");
+      const c = exs[0].code ?? "";
+      setCode(c);
+      setSavedCode(c);
       resetOutput();
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lessonDetail?.id]);
 
   // Load code when example tab changes
   useEffect(() => {
     const exs = lessonDetail?.codeExamples ?? lessonDetail?.examples ?? [];
-    const ex = exs[activeExampleIdx];
-    if (ex) { setCode(ex.code ?? ""); resetOutput(); }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    const ex  = exs[activeExampleIdx];
+    if (ex) {
+      const c = ex.code ?? "";
+      setCode(c);
+      setSavedCode(c);
+      resetOutput();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeExampleIdx]);
 
   function resetOutput() {
@@ -233,30 +297,49 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
     if (!currentCode.trim()) return;
     setHasRun(true);
     executeCode(
-      { code: currentCode, language: (activeExample?.language ?? "python") as "python" | "java" | "javascript" | "csharp" },
       {
-        onSuccess: (res) => {
-          setOutput({
-            output:   res.output   ?? "",
-            error:    res.error    ?? null,
-            exitCode: res.exitCode ?? null,
-          });
-        },
-        onError: () => {
-          setOutput({ output: "", error: "Execution failed. Please check your code.", exitCode: 1 });
-        },
+        code:     currentCode,
+        language: (activeExample?.language ?? "python") as "python" | "java" | "javascript" | "csharp",
+      },
+      {
+        onSuccess: (res) => setOutput({
+          output:   res.output   ?? "",
+          error:    res.error    ?? null,
+          exitCode: res.exitCode ?? null,
+        }),
+        onError: () => setOutput({
+          output: "", error: "Execution failed. Please check your code.", exitCode: 1,
+        }),
       }
     );
   }, [executeCode, activeExample?.language]);
 
   // Debounced auto-run
   const debouncedCode = useDebounce(code, 2000);
-  const prevAutoRun = useRef(autoRun);
-  useEffect(() => { prevAutoRun.current = autoRun; }, [autoRun]);
   useEffect(() => {
     if (autoRun && debouncedCode) runCode(debouncedCode);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedCode]);
+
+  /**
+   * Teacher save — PATCH /api-bo/playground/examples/{id}/save
+   * Persists the current code + last run output as expectedOutput.
+   * Teacher workflow: edit → run → verify output → Save to DB
+   */
+  const handleSave = () => {
+    if (!activeExample?.id || !isDirty) return;
+    saveExample(
+      {
+        exampleId: activeExample.id,
+        body: {
+          code,
+          // Capture last successful output as the expected output for students
+          expectedOutput: output.output || undefined,
+        },
+      },
+      { onSuccess: () => setSavedCode(code) }
+    );
+  };
 
   const handleSelectLesson = (id: string) => {
     if (id === selectedLessonId) return;
@@ -271,30 +354,52 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
     <div className="flex flex-col gap-4" style={{ height: "calc(100vh - 112px)" }}>
 
       {/* Page header */}
-      <div className="flex-shrink-0">
-        <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-        <p className="text-sm text-slate-500 mt-0.5">{description}</p>
+      <div className="flex-shrink-0 flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
+          <p className="text-sm text-slate-500 mt-0.5">{description}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {isTeacher ? (
+            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-semibold border border-amber-200">
+              <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M12.854.146a.5.5 0 0 0-.707 0L10.5 1.793 14.207 5.5l1.647-1.646a.5.5 0 0 0 0-.708zm.646 6.061L9.793 2.5 3.293 9H3.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.207zm-7.468 7.468A.5.5 0 0 1 6 13.5V13h-.5a.5.5 0 0 1-.5-.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.5-.5V10h-.5a.499.499 0 0 1-.175-.032l-.179.178a.5.5 0 0 0-.11.168l-2 5a.5.5 0 0 0 .65.65l5-2a.5.5 0 0 0 .168-.11z"/>
+              </svg>
+              Teacher Mode
+            </span>
+          ) : (
+            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-semibold border border-blue-100">
+              <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2m3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2"/>
+              </svg>
+              Student Mode
+            </span>
+          )}
+        </div>
       </div>
 
-      {/* Main IDE panel */}
+      {/* Main IDE */}
       <div className="flex gap-4 flex-1 min-h-0">
 
-        {/* ── Left: Lesson list ───────────────────────────────────────────── */}
+        {/* ── Lesson list ────────────────────────────────────────────────── */}
         <div className="w-56 flex-shrink-0 flex flex-col bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-100">
+          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Lessons</p>
+            <span className="text-xs text-slate-300">{lessons.length}</span>
           </div>
-          <div className="flex-1 overflow-y-auto p-2">
+          <div className="flex-1 p-2 min-h-0 overflow-hidden flex flex-col">
             <LessonSidebar
               lessons={lessons}
               selectedId={selectedLessonId}
               onSelect={handleSelectLesson}
               loading={lessonsLoading}
+              isTeacher={isTeacher}
+              onAddLesson={() => setLessonModalOpen(true)}
             />
           </div>
         </div>
 
-        {/* ── Right: IDE ──────────────────────────────────────────────────── */}
+        {/* ── IDE panel ──────────────────────────────────────────────────── */}
         <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
           {lessonLoading && selectedLessonId ? (
             <div className="flex items-center justify-center flex-1">
@@ -302,11 +407,11 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
             </div>
           ) : lessonError ? (
             <div className="flex items-center justify-center flex-1">
-              <p className="text-sm text-red-400">Failed to load lesson. Please try again.</p>
+              <p className="text-sm text-red-400">Failed to load lesson.</p>
             </div>
           ) : lessonDetail ? (
             <>
-              {/* ── Top bar ──────────────────────────────────────────────── */}
+              {/* Top bar */}
               <div className="flex-shrink-0 flex items-center justify-between gap-3 px-4 py-2.5 bg-slate-800 border-b border-slate-700">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="text-sm font-semibold text-white truncate">
@@ -317,32 +422,67 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
                       {lessonDetail.difficulty}
                     </Badge>
                   )}
-                </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
                   <Badge variant="info" size="sm">
                     {editorLang.charAt(0).toUpperCase() + editorLang.slice(1)}
                   </Badge>
+                  {isDirty && (
+                    <span className="text-xs text-amber-400 font-medium flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                      Unsaved changes
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  {!isTeacher && (
+                    <span className="text-xs text-slate-500 italic">Local edits only</span>
+                  )}
+
                   {/* Auto-run toggle */}
                   <button
                     onClick={() => setAutoRun((v) => !v)}
                     className={cn(
                       "flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors border",
                       autoRun
-                        ? "bg-green-600 border-green-500 text-white"
+                        ? "bg-green-700 border-green-600 text-white"
                         : "bg-slate-700 border-slate-600 text-slate-300 hover:bg-slate-600"
                     )}
                   >
                     <span className={cn("w-1.5 h-1.5 rounded-full", autoRun ? "bg-white animate-pulse" : "bg-slate-500")} />
                     {autoRun ? "Auto-run ON" : "Auto-run"}
                   </button>
+
+                  {/* Save button — teacher only */}
+                  {isTeacher && (
+                    <button
+                      onClick={handleSave}
+                      disabled={isSaving || !isDirty}
+                      title={!hasRun ? "Run code first to capture expected output" : "Save code to database"}
+                      className={cn(
+                        "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors border",
+                        isDirty
+                          ? "bg-amber-500 hover:bg-amber-400 border-amber-400 text-white"
+                          : "bg-slate-700 border-slate-600 text-slate-400 cursor-not-allowed"
+                      )}
+                    >
+                      {isSaving ? (
+                        <><Spinner size="xs" className="text-white" /> Saving…</>
+                      ) : (
+                        <>
+                          <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor">
+                            <path d="M2 1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H9.5a1 1 0 0 0-1 1v7.293l2.646-2.647a.5.5 0 0 1 .708.708l-3.5 3.5a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L7.5 9.293V2a2 2 0 0 1 2-2H14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h2.5a.5.5 0 0 1 0 1z"/>
+                          </svg>
+                          Save to DB
+                        </>
+                      )}
+                    </button>
+                  )}
+
                   {/* Run button */}
                   <button
                     onClick={() => runCode(code)}
                     disabled={isRunning}
-                    className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors",
-                      "bg-primary-600 hover:bg-primary-500 text-white disabled:opacity-60 disabled:cursor-not-allowed"
-                    )}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-primary-600 hover:bg-primary-500 text-white disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
                   >
                     {isRunning ? (
                       <><Spinner size="xs" className="text-white" /> Running…</>
@@ -358,21 +498,23 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
                 </div>
               </div>
 
-              {/* ── Description callout ───────────────────────────────────── */}
+              {/* Description callout */}
               {activeExample?.description && (
                 <div className="flex-shrink-0 px-4 py-2 bg-slate-800/60 border-b border-slate-700 text-xs text-slate-300">
                   {activeExample.description}
                 </div>
               )}
 
-              {/* ── Example tabs ─────────────────────────────────────────── */}
+              {/* Example tabs */}
               <ExampleTabs
                 examples={examples}
                 activeIndex={activeExampleIdx}
                 onSelect={setActiveExampleIdx}
+                isTeacher={isTeacher}
+                onAddExample={() => setExampleModalOpen(true)}
               />
 
-              {/* ── Monaco Editor ────────────────────────────────────────── */}
+              {/* Monaco Editor */}
               <div className="flex-1 min-h-0">
                 <Editor
                   height="100%"
@@ -389,7 +531,7 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
                     wordWrap:             "on",
                     padding:              { top: 16, bottom: 16 },
                     renderLineHighlight:  "line",
-                    fontFamily:           "'JetBrains Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace",
+                    fontFamily:           "'JetBrains Mono', 'Fira Code', Menlo, monospace",
                     fontLigatures:        true,
                     cursorBlinking:       "smooth",
                     smoothScrolling:      true,
@@ -400,14 +542,20 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
                 />
               </div>
 
-              {/* ── Output panel ─────────────────────────────────────────── */}
+              {/* Output */}
               <div className="flex-shrink-0 border-t border-slate-700 bg-slate-900" style={{ maxHeight: "220px", overflowY: "auto" }}>
                 <div className="flex items-center justify-between px-4 py-1.5 border-b border-slate-700 bg-slate-800/80">
                   <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Output</span>
-                  {hasRun && !isRunning && (
-                    <button onClick={resetOutput} className="text-xs text-slate-500 hover:text-slate-300 transition-colors">
-                      Clear
-                    </button>
+                  {/* Teacher hint: run first, then save captures the output as expectedOutput */}
+                  {isTeacher && hasRun && output.output && !isDirty && (
+                    <span className="text-xs text-slate-500 italic">
+                      Edit code to enable Save
+                    </span>
+                  )}
+                  {isTeacher && !hasRun && isDirty && (
+                    <span className="text-xs text-amber-500 italic">
+                      Run code first to capture expected output
+                    </span>
                   )}
                 </div>
                 <OutputPanel
@@ -416,11 +564,12 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
                   exitCode={output.exitCode}
                   isRunning={isRunning}
                   hasRun={hasRun}
+                  onClear={resetOutput}
                 />
               </div>
 
-              {/* ── Expected output (collapsible hint) ───────────────────── */}
-              {activeExample?.expectedOutput && (
+              {/* Expected output (student view) */}
+              {!isTeacher && activeExample?.expectedOutput && (
                 <details className="flex-shrink-0 border-t border-slate-700 bg-slate-800/40">
                   <summary className="px-4 py-1.5 text-xs text-slate-400 cursor-pointer hover:text-slate-200 select-none">
                     Expected output
@@ -438,6 +587,28 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
           )}
         </div>
       </div>
+
+      {/* ── Modals ─────────────────────────────────────────────────────────── */}
+      <LessonFormModal
+        open={lessonModalOpen}
+        category={category}
+        onClose={() => setLessonModalOpen(false)}
+        onSubmit={(data) => {
+          createLesson(
+            { ...data, category, isPublished: true },
+            { onSuccess: () => setLessonModalOpen(false) }
+          );
+        }}
+      />
+
+      <ExampleFormModal
+        open={exampleModalOpen}
+        lessonId={selectedLessonId ?? ""}
+        onClose={() => setExampleModalOpen(false)}
+        onSubmit={(data) => {
+          createExample(data, { onSuccess: () => setExampleModalOpen(false) });
+        }}
+      />
     </div>
   );
 }

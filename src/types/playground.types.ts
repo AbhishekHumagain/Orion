@@ -74,10 +74,18 @@ export interface UpdateExampleRequest {
   isEditable?:     boolean;
 }
 
-/** PATCH /api-bo/playground/examples/{id}/save  — teacher save after testing */
+/** PATCH /api-bo/playground/examples/{id}/save
+ *  Only send the code — the API executes it automatically and stores stdout as ExpectedOutput.
+ *  Returns 200 with the saved code + captured output.
+ */
 export interface SaveExampleRequest {
-  code:             string;
-  expectedOutput?:  string;
+  code: string;
+}
+
+export interface SaveExampleResponse {
+  code:           string;
+  expectedOutput: string;   // the captured stdout stored by the backend
+  output?:        string;   // may also be returned as "output"
 }
 
 // ─── Lesson types (from /api/playground/lessons) ──────────────────────────────

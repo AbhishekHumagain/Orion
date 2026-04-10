@@ -323,21 +323,25 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
 
   /**
    * Teacher save — PATCH /api-bo/playground/examples/{id}/save
-   * Persists the current code + last run output as expectedOutput.
-   * Teacher workflow: edit → run → verify output → Save to DB
+   * Send only { code }. The backend executes it, captures stdout,
+   * and stores it as ExpectedOutput for students.
+   * Returns { code, expectedOutput } — we update the output panel with the captured result.
    */
   const handleSave = () => {
     if (!activeExample?.id || !isDirty) return;
     saveExample(
+      { exampleId: activeExample.id, body: { code } },
       {
-        exampleId: activeExample.id,
-        body: {
-          code,
-          // Capture last successful output as the expected output for students
-          expectedOutput: output.output || undefined,
+        onSuccess: (res) => {
+          setSavedCode(code);
+          // Show the output the backend captured during save
+          const captured = res.expectedOutput ?? res.output ?? "";
+          if (captured) {
+            setHasRun(true);
+            setOutput({ output: captured, error: null, exitCode: 0 });
+          }
         },
-      },
-      { onSuccess: () => setSavedCode(code) }
+      }
     );
   };
 
@@ -457,7 +461,7 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
                     <button
                       onClick={handleSave}
                       disabled={isSaving || !isDirty}
-                      title={!hasRun ? "Run code first to capture expected output" : "Save code to database"}
+                      title={isDirty ? "Save code — backend will auto-run and capture output" : "No unsaved changes"}
                       className={cn(
                         "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors border",
                         isDirty
@@ -546,15 +550,9 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
               <div className="flex-shrink-0 border-t border-slate-700 bg-slate-900" style={{ maxHeight: "220px", overflowY: "auto" }}>
                 <div className="flex items-center justify-between px-4 py-1.5 border-b border-slate-700 bg-slate-800/80">
                   <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Output</span>
-                  {/* Teacher hint: run first, then save captures the output as expectedOutput */}
-                  {isTeacher && hasRun && output.output && !isDirty && (
-                    <span className="text-xs text-slate-500 italic">
-                      Edit code to enable Save
-                    </span>
-                  )}
-                  {isTeacher && !hasRun && isDirty && (
-                    <span className="text-xs text-amber-500 italic">
-                      Run code first to capture expected output
+                  {isTeacher && isDirty && (
+                    <span className="text-xs text-amber-400 italic">
+                      Save will auto-run &amp; capture output
                     </span>
                   )}
                 </div>

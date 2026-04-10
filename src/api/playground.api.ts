@@ -12,6 +12,7 @@ import type {
   CreateExampleRequest,
   UpdateExampleRequest,
   SaveExampleRequest,
+  SaveExampleResponse,
 } from "@/types";
 
 // Public routes live under /api/playground  (apiClient baseURL = BASE_URL/api)
@@ -60,10 +61,11 @@ export const playgroundApi = {
       .then((r) => r.data),
 
   // ─── Examples — save after testing  (Teacher / SuperAdmin — PATCH /api-bo/playground/examples/{id}/save)
-  // Teacher workflow: run code → verify output → call this to persist code + expectedOutput
+  // Send only { code }. The API executes it, captures stdout, and stores it as ExpectedOutput.
+  // Returns 200 with { code, expectedOutput, output? } so the frontend can display the captured result.
   saveExample: (exampleId: string, body: SaveExampleRequest) =>
     apiClient
-      .patch<void>(`${BO}/examples/${exampleId}/save`, body, BO_OPTS)
+      .patch<SaveExampleResponse>(`${BO}/examples/${exampleId}/save`, body, BO_OPTS)
       .then((r) => r.data),
 
   // ─── Snippets  (personal scratch-pad, Student) ───────────────────────────────

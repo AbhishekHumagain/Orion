@@ -1,4 +1,4 @@
-import { apiClient } from "./client";
+import { apiClient, BASE_URL } from "./client";
 import type { RegisterStudentRequest, RegisterTeacherRequest, BoUser } from "@/types";
 
 // ─── User registration ────────────────────────────────────────────────────────
@@ -37,7 +37,7 @@ export const boUsersApi = {
    */
   getAll: () =>
     apiClient
-      .get<BoUser[]>("/api-bo/users", { baseURL: "" })  // override to hit /api-bo directly
+      .get<BoUser[]>(`${BASE_URL}/api-bo/users`)
       .then((r) => r.data),
 
   /**
@@ -47,7 +47,7 @@ export const boUsersApi = {
    */
   delete: (userId: string) =>
     apiClient
-      .delete<void>(`/api-bo/users/${userId}`, { baseURL: "" })
+      .delete<void>(`${BASE_URL}/api-bo/users/${userId}`)
       .then((r) => r.data),
 };
 

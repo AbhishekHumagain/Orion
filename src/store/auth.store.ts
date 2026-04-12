@@ -22,6 +22,27 @@ function extractRole(info: OidcUserInfo): UserRole {
   return "Student";
 }
 
+/**
+ * Returns true if the JWT stored in localStorage is still valid
+ * (i.e. the `exp` claim is in the future with a 30-second buffer).
+ * Returns false if the token is missing, malformed, or expired.
+ */
+export function isTokenValid(): boolean {
+  try {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) return false;
+    // JWT is three Base64URL segments separated by "."
+    const payload = token.split(".")[1];
+    if (!payload) return false;
+    const { exp } = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as { exp?: number };
+    if (!exp) return false;
+    // 30-second buffer so we don't use a token that expires mid-request
+    return Date.now() < (exp - 30) * 1000;
+  } catch {
+    return false;
+  }
+}
+
 /** Map OIDC userinfo claims → normalized AuthUser stored in Zustand */
 export function normalizeUser(info: OidcUserInfo): AuthUser {
   return {

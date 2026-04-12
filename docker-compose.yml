@@ -1,0 +1,55 @@
+services:
+
+  # ── Orion Frontend ────────────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # These are baked into the JS bundle at build time by Vite.
+        # All values are read from your .env file automatically.
+        VITE_APP_NAME:     ${VITE_APP_NAME:-Orion}
+        VITE_APP_ENV:      ${VITE_APP_ENV:-production}
+        VITE_API_TIMEOUT:  ${VITE_API_TIMEOUT:-10000}
+        # Pass the API base URL from .env so axios calls the correct backend.
+        # e.g. VITE_API_BASE_URL=http://localhost:5200
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+
+    image: orion-frontend:latest
+    container_name: orion-frontend
+
+    ports:
+      # Host port → container port 80 (nginx)
+      - "${APP_PORT:-3000}:80"
+
+    environment:
+      # Runtime: where nginx should forward /api and /api-bo requests.
+      #
+      # Local dev (backend running on your machine):
+      #   API_BACKEND_URL=http://host.docker.internal:7047
+      #
+      # Docker Compose (backend as another service in this file):
+      #   API_BACKEND_URL=http://static-api:7047
+      #
+      # Production:
+      #   API_BACKEND_URL=https://api.yourdomain.com
+      API_BACKEND_URL: ${API_BACKEND_URL:-http://host.docker.internal:7047}
+
+    restart: unless-stopped
+
+    healthcheck:
+      test:         ["CMD", "wget", "-qO-", "http://localhost/"]
+      interval:     30s
+      timeout:       5s
+      retries:       3
+      start_period: 10s
+
+  # ── (Optional) Static.API — uncomment if you run the C# backend in Docker too ─
+  # static-api:
+  #   image: your-registry/static-api:latest
+  #   container_name: orion-api
+  #   ports:
+  #     - "7047:7047"
+  #   environment:
+  #     ASPNETCORE_ENVIRONMENT: Production
+  #   restart: unless-stopped

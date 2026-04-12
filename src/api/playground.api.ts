@@ -1,4 +1,4 @@
-import { apiClient } from "./client";
+import { apiClient, BASE_URL } from "./client";
 import type {
   ApiResponse,
   ExecuteCodeRequest,
@@ -12,15 +12,15 @@ import type {
   CreateExampleRequest,
   UpdateExampleRequest,
   SaveExampleRequest,
+  SaveExampleResponse,
 } from "@/types";
 
 // Public routes live under /api/playground  (apiClient baseURL = BASE_URL/api)
 const PUB = "/playground";
 
-// Admin routes live under /api-bo/playground  — must override baseURL to ""
-// so the full path "/api-bo/playground/..." is used as-is.
-const BO  = "/api-bo/playground";
-const BO_OPTS = { baseURL: "" } as const;
+// Admin routes live under /api-bo/playground — use the full backend URL so
+// requests go directly to the API server, consistent with all other apiClient calls.
+const BO = `${BASE_URL}/api-bo/playground`;
 
 export const playgroundApi = {
   // ─── Execute  (Student + Teacher — POST /api/playground/execute) ─────────────
@@ -43,27 +43,28 @@ export const playgroundApi = {
   // ─── Lessons — create  (Teacher / SuperAdmin — POST /api-bo/playground/lessons)
   createLesson: (body: CreateLessonRequest) =>
     apiClient
-      .post<PlaygroundLesson>(`${BO}/lessons`, body, BO_OPTS)
+      .post<PlaygroundLesson>(`${BO}/lessons`, body)
       .then((r) => r.data),
 
   // ─── Examples — create  (Teacher / SuperAdmin — POST /api-bo/playground/examples)
   // lessonId is included in the body per the Swagger spec
   createExample: (body: CreateExampleRequest) =>
     apiClient
-      .post<void>(`${BO}/examples`, body, BO_OPTS)
+      .post<void>(`${BO}/examples`, body)
       .then((r) => r.data),
 
   // ─── Examples — full update  (Teacher / SuperAdmin — PUT /api-bo/playground/examples/{id})
   updateExample: (exampleId: string, body: UpdateExampleRequest) =>
     apiClient
-      .put<void>(`${BO}/examples/${exampleId}`, body, BO_OPTS)
+      .put<void>(`${BO}/examples/${exampleId}`, body)
       .then((r) => r.data),
 
   // ─── Examples — save after testing  (Teacher / SuperAdmin — PATCH /api-bo/playground/examples/{id}/save)
-  // Teacher workflow: run code → verify output → call this to persist code + expectedOutput
+  // Send only { code }. The API executes it, captures stdout, and stores it as ExpectedOutput.
+  // Returns 200 with { code, expectedOutput, output? } so the frontend can display the captured result.
   saveExample: (exampleId: string, body: SaveExampleRequest) =>
     apiClient
-      .patch<void>(`${BO}/examples/${exampleId}/save`, body, BO_OPTS)
+      .patch<SaveExampleResponse>(`${BO}/examples/${exampleId}/save`, body)
       .then((r) => r.data),
 
   // ─── Snippets  (personal scratch-pad, Student) ───────────────────────────────

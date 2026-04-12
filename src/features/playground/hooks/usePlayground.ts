@@ -10,6 +10,7 @@ import type {
   CreateExampleRequest,
   UpdateExampleRequest,
   SaveExampleRequest,
+  SaveExampleResponse,
 } from "@/types";
 
 // ─── Query keys ───────────────────────────────────────────────────────────────
@@ -119,16 +120,21 @@ export function useUpdateExample(lessonId: string) {
 }
 
 // ─── Teacher: save after testing  PATCH /api-bo/playground/examples/{id}/save ─
-// Teacher workflow: run code → verify output → save both code + expectedOutput
+// Teacher workflow: edit code → run (preview) → Save to DB
+// The backend executes the code, captures stdout, stores it as ExpectedOutput.
+// Returns { code, expectedOutput, output? } — frontend can show the captured output.
 
 export function useSaveExample(lessonId: string) {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ exampleId, body }: { exampleId: string; body: SaveExampleRequest }) =>
-      playgroundApi.saveExample(exampleId, body),
+  return useMutation<
+    SaveExampleResponse,
+    Error,
+    { exampleId: string; body: SaveExampleRequest }
+  >({
+    mutationFn: ({ exampleId, body }) => playgroundApi.saveExample(exampleId, body),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: playgroundKeys.lesson(lessonId) });
-      toast.success("Code saved to database.");
+      toast.success("Code saved — output captured automatically.");
     },
     onError: () => toast.error("Failed to save code."),
   });

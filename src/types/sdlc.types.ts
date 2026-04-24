@@ -34,22 +34,38 @@ export interface SrsRequirement {
 
 // ─── UML Editor ──────────────────────────────────────────────────────────────
 
+/** Diagram type string stored in the backend — free-form per Swagger */
 export type UmlDiagramType =
   | "class"
-  | "use-case"
   | "sequence"
+  | "usecase"
   | "activity"
   | "component";
 
 export interface UmlDiagram {
   id: string;
-  userId: string;
-  classId?: string;
   title: string;
-  type: UmlDiagramType;
-  content: string; // Mermaid/PlantUML source
-  createdAt: string;
-  updatedAt: string;
+  description?: string;
+  content: string;        // PlantUML source text
+  diagramType?: string;   // Optional tag stored alongside the diagram
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/** POST /api/uml/diagrams — returns 201 with the new UUID string */
+export interface CreateUmlDiagramRequest {
+  title:        string;
+  description?: string;
+  content:      string;
+  diagramType?: string;
+}
+
+/** PUT /api/uml/diagrams/{id} */
+export interface UpdateUmlDiagramRequest {
+  title?:       string;
+  description?: string;
+  content?:     string;
+  diagramType?: string;
 }
 
 // ─── WBS Planner ─────────────────────────────────────────────────────────────

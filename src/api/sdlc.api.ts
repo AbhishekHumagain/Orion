@@ -1,29 +1,83 @@
 import { apiClient } from "./client";
 import type {
-  ApiResponse,
-  SrsDocument,
   CreateUmlDiagramRequest,
   UpdateUmlDiagramRequest,
+  CreateSrsDocumentRequest,
+  UpdateSrsDocumentRequest,
+  AddSrsSectionRequest,
+  UpdateSrsSectionRequest,
+  ReorderSectionsRequest,
+  ApiResponse,
   WbsProject,
 } from "@/types";
 
-// ─── SRS ─────────────────────────────────────────────────────────────────────
+// ─── SRS ──────────────────────────────────────────────────────────────────────
+// All routes live under /api/srs/  (apiClient baseURL = BASE_URL/api)
 
 export const srsApi = {
+  // ── Documents ─────────────────────────────────────────────────────────────
+
+  /** GET /api/srs/documents — summary list (no sections content) */
   getAll: () =>
-    apiClient.get<ApiResponse<SrsDocument[]>>("/srs").then((r) => r.data),
+    apiClient.get<unknown>("/srs/documents").then((r) => r.data),
 
+  /** GET /api/srs/documents/{id} — full document with all sections */
   getById: (id: string) =>
-    apiClient.get<ApiResponse<SrsDocument>>(`/srs/${id}`).then((r) => r.data),
+    apiClient.get<unknown>(`/srs/documents/${id}`).then((r) => r.data),
 
-  create: (body: Partial<SrsDocument>) =>
-    apiClient.post<ApiResponse<SrsDocument>>("/srs", body).then((r) => r.data),
+  /** POST /api/srs/documents — returns 201 with new UUID string */
+  create: (body: CreateSrsDocumentRequest) =>
+    apiClient.post<string>("/srs/documents", body).then((r) => r.data),
 
-  update: (id: string, body: Partial<SrsDocument>) =>
-    apiClient.put<ApiResponse<SrsDocument>>(`/srs/${id}`, body).then((r) => r.data),
+  /** PUT /api/srs/documents/{id} — update metadata only */
+  update: (id: string, body: UpdateSrsDocumentRequest) =>
+    apiClient.put<unknown>(`/srs/documents/${id}`, body).then((r) => r.data),
 
+  /** DELETE /api/srs/documents/{id} — soft-delete */
   delete: (id: string) =>
-    apiClient.delete<ApiResponse<null>>(`/srs/${id}`).then((r) => r.data),
+    apiClient.delete<void>(`/srs/documents/${id}`).then((r) => r.data),
+
+  /** GET /api/srs/documents/{id}/export — returns text/markdown */
+  exportMarkdown: (id: string) =>
+    apiClient
+      .get<string>(`/srs/documents/${id}/export`, { responseType: "text" as const })
+      .then((r) => r.data),
+
+  // ── Sections ──────────────────────────────────────────────────────────────
+
+  /** POST /api/srs/documents/{documentId}/sections — returns 201 with new section UUID */
+  addSection: (documentId: string, body: AddSrsSectionRequest) =>
+    apiClient
+      .post<string>(`/srs/documents/${documentId}/sections`, body)
+      .then((r) => r.data),
+
+  /** PUT /api/srs/documents/{documentId}/sections/{sectionId} */
+  updateSection: (documentId: string, sectionId: string, body: UpdateSrsSectionRequest) =>
+    apiClient
+      .put<unknown>(`/srs/documents/${documentId}/sections/${sectionId}`, body)
+      .then((r) => r.data),
+
+  /** DELETE /api/srs/documents/{documentId}/sections/{sectionId} */
+  deleteSection: (documentId: string, sectionId: string) =>
+    apiClient
+      .delete<void>(`/srs/documents/${documentId}/sections/${sectionId}`)
+      .then((r) => r.data),
+
+  /** PUT /api/srs/documents/{documentId}/sections/reorder */
+  reorderSections: (documentId: string, body: ReorderSectionsRequest) =>
+    apiClient
+      .put<unknown>(`/srs/documents/${documentId}/sections/reorder`, body)
+      .then((r) => r.data),
+
+  // ── Templates ─────────────────────────────────────────────────────────────
+
+  /** GET /api/srs/templates — list all active templates */
+  getTemplates: () =>
+    apiClient.get<unknown>("/srs/templates").then((r) => r.data),
+
+  /** GET /api/srs/templates/{id} — template with section definitions */
+  getTemplate: (id: string) =>
+    apiClient.get<unknown>(`/srs/templates/${id}`).then((r) => r.data),
 };
 
 // ─── UML ─────────────────────────────────────────────────────────────────────

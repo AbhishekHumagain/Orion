@@ -11,6 +11,7 @@ import type {
   UpdateWbsNodeRequest,
   MoveWbsNodeRequest,
   UpdateWbsNodePositionsRequest,
+  SetVisibilityRequest,
 } from "@/types";
 
 // ─── Query keys ───────────────────────────────────────────────────────────────
@@ -190,5 +191,19 @@ export function useUpdateWbsNodePositions(documentId: string) {
   // Fire-and-forget — no query invalidation to avoid disrupting the canvas
   return useMutation<unknown, Error, UpdateWbsNodePositionsRequest>({
     mutationFn: (body) => wbsApi.updatePositions(documentId, body),
+  });
+}
+
+/** PATCH /api/wbs/documents/{id}/visibility — teacher-only publish toggle */
+export function useSetWbsVisibility(id: string) {
+  const qc = useQueryClient();
+  return useMutation<unknown, Error, SetVisibilityRequest>({
+    mutationFn: (body) => wbsApi.setVisibility(id, body),
+    onSuccess: (_, { isPublished }) => {
+      qc.invalidateQueries({ queryKey: wbsKeys.all });
+      qc.invalidateQueries({ queryKey: wbsKeys.detail(id) });
+      toast.success(isPublished ? "Document published." : "Document unpublished.");
+    },
+    onError: () => toast.error("Failed to update visibility."),
   });
 }

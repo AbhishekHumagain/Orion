@@ -13,6 +13,7 @@ import type {
   UpdateWbsNodeRequest,
   MoveWbsNodeRequest,
   UpdateWbsNodePositionsRequest,
+  SetVisibilityRequest,
 } from "@/types";
 
 // ─── SRS ──────────────────────────────────────────────────────────────────────
@@ -73,6 +74,10 @@ export const srsApi = {
       .put<unknown>(`/srs/documents/${documentId}/sections/reorder`, body)
       .then((r) => r.data),
 
+  /** PATCH /api/srs/documents/{id}/visibility — publish / un-publish */
+  setVisibility: (id: string, body: SetVisibilityRequest) =>
+    apiClient.patch<unknown>(`/srs/documents/${id}/visibility`, body).then((r) => r.data),
+
   // ── Templates ─────────────────────────────────────────────────────────────
 
   /** GET /api/srs/templates — list all active templates */
@@ -109,6 +114,10 @@ export const umlApi = {
   /** DELETE /api/uml/diagrams/{id} — soft-delete; returns 204 */
   delete: (id: string) =>
     apiClient.delete<void>(`/uml/diagrams/${id}`).then((r) => r.data),
+
+  /** PATCH /api/uml/diagrams/{id}/visibility — publish / un-publish */
+  setVisibility: (id: string, body: SetVisibilityRequest) =>
+    apiClient.patch<unknown>(`/uml/diagrams/${id}/visibility`, body).then((r) => r.data),
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -165,6 +174,10 @@ export const wbsApi = {
     apiClient
       .get<string>(`/wbs/documents/${id}/export`, { responseType: "text" as const })
       .then((r) => r.data),
+
+  /** PATCH /api/wbs/documents/{id}/visibility — publish / un-publish */
+  setVisibility: (id: string, body: SetVisibilityRequest) =>
+    apiClient.patch<unknown>(`/wbs/documents/${id}/visibility`, body).then((r) => r.data),
 
   // ── Nodes ─────────────────────────────────────────────────────────────────
 

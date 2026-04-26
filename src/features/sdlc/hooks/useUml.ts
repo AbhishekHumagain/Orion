@@ -5,6 +5,7 @@ import type {
   UmlDiagram,
   CreateUmlDiagramRequest,
   UpdateUmlDiagramRequest,
+  SetVisibilityRequest,
 } from "@/types";
 
 // ─── Query keys ───────────────────────────────────────────────────────────────
@@ -103,5 +104,19 @@ export function useDeleteUmlDiagram() {
       toast.success("Diagram deleted.");
     },
     onError: () => toast.error("Failed to delete diagram."),
+  });
+}
+
+/** PATCH /api/uml/diagrams/{id}/visibility — teacher-only publish toggle */
+export function useSetUmlVisibility(id: string) {
+  const qc = useQueryClient();
+  return useMutation<unknown, Error, SetVisibilityRequest>({
+    mutationFn: (body) => umlApi.setVisibility(id, body),
+    onSuccess: (_, { isPublished }) => {
+      qc.invalidateQueries({ queryKey: umlKeys.all });
+      qc.invalidateQueries({ queryKey: umlKeys.detail(id) });
+      toast.success(isPublished ? "Diagram published." : "Diagram unpublished.");
+    },
+    onError: () => toast.error("Failed to update visibility."),
   });
 }

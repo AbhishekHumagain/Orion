@@ -1,6 +1,7 @@
 import "@xyflow/react/dist/style.css";
 
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useAuthStore } from "@/store";
 import {
   ReactFlow,
   Background,
@@ -32,6 +33,7 @@ import {
   useUpdateWbsNode,
   useDeleteWbsNode,
   useUpdateWbsNodePositions,
+  useSetWbsVisibility,
 } from "../hooks/useWbs";
 import type {
   WbsNode,
@@ -761,6 +763,9 @@ function DocumentSidebar({
 // ─── Main WbsPlanner ─────────────────────────────────────────────────────────
 
 export function WbsPlanner() {
+  const user      = useAuthStore((s) => s.user);
+  const isTeacher = user?.role === "Teacher" || user?.role === "SuperAdmin";
+
   const { data: documents = [], isLoading: docsLoading } = useWbsDocuments();
 
   const [selectedDocId,  setSelectedDocId]  = useState<string | null>(null);
@@ -774,7 +779,8 @@ export function WbsPlanner() {
   const { mutate: updateDoc,       isPending: isUpdating  } = useUpdateWbsDocument(selectedDocId ?? "");
   const { mutate: deleteDoc,       isPending: isDeleting  } = useDeleteWbsDocument();
   const { mutate: addNode,         isPending: isAddingNode} = useAddWbsNode(selectedDocId ?? "");
-  const { mutate: updatePositions                         } = useUpdateWbsNodePositions(selectedDocId ?? "");
+  const { mutate: updatePositions                                            } = useUpdateWbsNodePositions(selectedDocId ?? "");
+  const { mutate: setVisibility,   isPending: isTogglingPublish             } = useSetWbsVisibility(selectedDocId ?? "");
 
   const [rfNodes, setRfNodes, onNodesChange] = useNodesState<RFNode>([]);
   const [rfEdges, setRfEdges, onEdgesChange] = useEdgesState<RFEdge>([]);
@@ -964,6 +970,29 @@ export function WbsPlanner() {
               />
               {isUpdating && <Spinner size="xs" className="text-primary-500 flex-shrink-0" />}
               <div className="flex-1" />
+
+              {/* Publish toggle — teacher/admin only */}
+              {isTeacher && (
+                <button
+                  onClick={() => setVisibility({ isPublished: !doc.isPublished })}
+                  disabled={isTogglingPublish}
+                  title={doc.isPublished ? "Unpublish document" : "Publish to students"}
+                  className={cn(
+                    "flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors disabled:opacity-60",
+                    doc.isPublished
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                      : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+                  )}
+                >
+                  {isTogglingPublish ? (
+                    <Spinner size="xs" className="text-current" />
+                  ) : (
+                    <span className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0", doc.isPublished ? "bg-emerald-500" : "bg-slate-400")} />
+                  )}
+                  {doc.isPublished ? "Published" : "Unpublished"}
+                </button>
+              )}
+
               <button
                 onClick={handleDeleteDoc} disabled={isDeleting}
                 title="Delete document"

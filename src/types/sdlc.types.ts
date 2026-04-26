@@ -17,27 +17,31 @@ export interface SrsSection {
 
 /** Full document returned by GET /api/srs/documents/{id} */
 export interface SrsDocument {
-  id:           string;
-  title:        string;
-  description?: string;
-  methodology?: SrsMethodology;
-  status?:      SrsStatus;
-  version?:     string;
-  sections:     SrsSection[];
-  createdAt?:   string;
-  updatedAt?:   string;
+  id:                string;
+  title:             string;
+  description?:      string;
+  methodology?:      SrsMethodology;
+  status?:           SrsStatus;
+  version?:          string;
+  sections:          SrsSection[];
+  isPublished?:      boolean;
+  isTeacherContent?: boolean;
+  createdAt?:        string;
+  updatedAt?:        string;
 }
 
 /** Summary returned by GET /api/srs/documents (no sections) */
 export interface SrsDocumentSummary {
-  id:           string;
-  title:        string;
-  description?: string;
-  methodology?: SrsMethodology;
-  status?:      SrsStatus;
-  version?:     string;
-  createdAt?:   string;
-  updatedAt?:   string;
+  id:                string;
+  title:             string;
+  description?:      string;
+  methodology?:      SrsMethodology;
+  status?:           SrsStatus;
+  version?:          string;
+  isPublished?:      boolean;
+  isTeacherContent?: boolean;
+  createdAt?:        string;
+  updatedAt?:        string;
 }
 
 /** POST /api/srs/documents — returns 201 with new UUID */
@@ -108,13 +112,15 @@ export type UmlDiagramType =
   | "component";
 
 export interface UmlDiagram {
-  id: string;
-  title: string;
-  description?: string;
-  content: string;        // PlantUML source text
-  diagramType?: string;   // Optional tag stored alongside the diagram
-  createdAt?: string;
-  updatedAt?: string;
+  id:                string;
+  title:             string;
+  description?:      string;
+  content:           string;        // PlantUML source text
+  diagramType?:      string;
+  isPublished?:      boolean;
+  isTeacherContent?: boolean;
+  createdAt?:        string;
+  updatedAt?:        string;
 }
 
 /** POST /api/uml/diagrams — returns 201 with the new UUID string */
@@ -165,27 +171,31 @@ export interface WbsNode {
 
 /** Full document with nested node tree */
 export interface WbsDocument {
-  id:            string;
-  title:         string;
-  description?:  string;
-  methodology?:  SrsMethodology;
-  status?:       WbsDocumentStatus;
-  version?:      string;
-  nodes:         WbsNode[];
-  createdAt?:    string;
-  updatedAt?:    string;
+  id:                string;
+  title:             string;
+  description?:      string;
+  methodology?:      SrsMethodology;
+  status?:           WbsDocumentStatus;
+  version?:          string;
+  nodes:             WbsNode[];
+  isPublished?:      boolean;
+  isTeacherContent?: boolean;
+  createdAt?:        string;
+  updatedAt?:        string;
 }
 
 /** Summary without nodes */
 export interface WbsDocumentSummary {
-  id:            string;
-  title:         string;
-  description?:  string;
-  methodology?:  SrsMethodology;
-  status?:       WbsDocumentStatus;
-  version?:      string;
-  createdAt?:    string;
-  updatedAt?:    string;
+  id:                string;
+  title:             string;
+  description?:      string;
+  methodology?:      SrsMethodology;
+  status?:           WbsDocumentStatus;
+  version?:          string;
+  isPublished?:      boolean;
+  isTeacherContent?: boolean;
+  createdAt?:        string;
+  updatedAt?:        string;
 }
 
 /** WBS template (node count preview) */
@@ -247,4 +257,13 @@ export interface MoveWbsNodeRequest {
 
 export interface UpdateWbsNodePositionsRequest {
   nodes: { nodeId: string; positionX: number; positionY: number }[];
+}
+
+// ─── Visibility / Publish ─────────────────────────────────────────────────────
+
+/** PATCH /api/srs/documents/{id}/visibility
+ *  PATCH /api/uml/diagrams/{id}/visibility
+ *  PATCH /api/wbs/documents/{id}/visibility */
+export interface SetVisibilityRequest {
+  isPublished: boolean;
 }

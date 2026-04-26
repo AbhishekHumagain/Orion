@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useAuthStore } from "@/store";
 import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
@@ -25,6 +26,7 @@ import {
   useAddSrsSection,
   useUpdateSrsSection,
   useDeleteSrsSection,
+  useSetSrsVisibility,
 } from "../hooks/useSrs";
 import type {
   SrsDocumentSummary,
@@ -723,24 +725,32 @@ function DocumentMetaBar({
   methodology,
   status,
   version,
+  isPublished,
   onUpdate,
   onDelete,
   onExportPdf,
+  onTogglePublish,
   isUpdating,
   isDeleting,
   isExporting,
+  isTogglingPublish,
 }: {
-  title:       string;
-  methodology?: SrsMethodology;
-  status?:     SrsStatus;
-  version?:    string;
-  onUpdate:    (field: "title" | "status" | "version", value: string) => void;
-  onDelete:    () => void;
-  onExportPdf: () => void;
-  isUpdating:  boolean;
-  isDeleting:  boolean;
-  isExporting: boolean;
+  title:              string;
+  methodology?:       SrsMethodology;
+  status?:            SrsStatus;
+  version?:           string;
+  isPublished?:       boolean;
+  onUpdate:           (field: "title" | "status" | "version", value: string) => void;
+  onDelete:           () => void;
+  onExportPdf:        () => void;
+  onTogglePublish:    () => void;
+  isUpdating:         boolean;
+  isDeleting:         boolean;
+  isExporting:        boolean;
+  isTogglingPublish:  boolean;
 }) {
+  const user      = useAuthStore((s) => s.user);
+  const isTeacher = user?.role === "Teacher" || user?.role === "SuperAdmin";
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleVal,     setTitleVal]     = useState(title);
 
@@ -794,6 +804,28 @@ function DocumentMetaBar({
       />
 
       {isUpdating && <Spinner size="xs" className="text-primary-500 flex-shrink-0" />}
+
+      {/* Publish toggle — teacher/admin only */}
+      {isTeacher && (
+        <button
+          onClick={onTogglePublish}
+          disabled={isTogglingPublish}
+          title={isPublished ? "Unpublish document" : "Publish to students"}
+          className={cn(
+            "flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors disabled:opacity-60",
+            isPublished
+              ? "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+              : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+          )}
+        >
+          {isTogglingPublish ? (
+            <Spinner size="xs" className="text-current" />
+          ) : (
+            <span className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0", isPublished ? "bg-emerald-500" : "bg-slate-400")} />
+          )}
+          {isPublished ? "Published" : "Unpublished"}
+        </button>
+      )}
 
       {/* Export PDF */}
       <button
@@ -932,12 +964,13 @@ export function SrsEditor() {
 
   const { data: doc, isLoading: docLoading } = useSrsDocument(selectedDocId);
 
-  const { mutate: createDoc,     isPending: isCreating       } = useCreateSrsDocument();
-  const { mutate: updateDoc,     isPending: isUpdating       } = useUpdateSrsDocument(selectedDocId ?? "");
-  const { mutate: deleteDoc,     isPending: isDeletingDoc     } = useDeleteSrsDocument();
-  const { mutate: addSection,    isPending: isAdding          } = useAddSrsSection(selectedDocId ?? "");
-  const { mutate: updateSection, isPending: isSavingSection   } = useUpdateSrsSection(selectedDocId ?? "");
-  const { mutate: deleteSection, isPending: isDeletingSection } = useDeleteSrsSection(selectedDocId ?? "");
+  const { mutate: createDoc,       isPending: isCreating          } = useCreateSrsDocument();
+  const { mutate: updateDoc,       isPending: isUpdating          } = useUpdateSrsDocument(selectedDocId ?? "");
+  const { mutate: deleteDoc,       isPending: isDeletingDoc        } = useDeleteSrsDocument();
+  const { mutate: addSection,      isPending: isAdding            } = useAddSrsSection(selectedDocId ?? "");
+  const { mutate: updateSection,   isPending: isSavingSection     } = useUpdateSrsSection(selectedDocId ?? "");
+  const { mutate: deleteSection,   isPending: isDeletingSection   } = useDeleteSrsSection(selectedDocId ?? "");
+  const { mutate: setVisibility,   isPending: isTogglingPublish   } = useSetSrsVisibility(selectedDocId ?? "");
 
   const sections = doc
     ? [...(doc.sections ?? [])].sort((a, b) => a.orderIndex - b.orderIndex)
@@ -1082,12 +1115,15 @@ export function SrsEditor() {
               methodology={doc.methodology}
               status={localStatus}
               version={localVersion}
+              isPublished={doc.isPublished}
               onUpdate={handleMetaUpdate}
               onDelete={handleDeleteDoc}
               onExportPdf={handleExportPdf}
+              onTogglePublish={() => setVisibility({ isPublished: !doc.isPublished })}
               isUpdating={isUpdating}
               isDeleting={isDeletingDoc}
               isExporting={isExporting}
+              isTogglingPublish={isTogglingPublish}
             />
 
             <div className="flex flex-1 min-h-0">

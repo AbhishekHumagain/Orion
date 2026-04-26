@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useAuthStore } from "@/store";
 import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
@@ -12,7 +13,8 @@ import { Table } from "@tiptap/extension-table";
 import TableRow from "@tiptap/extension-table-row";
 import TableHeader from "@tiptap/extension-table-header";
 import TableCell from "@tiptap/extension-table-cell";
-import { Spinner } from "@/components/ui/Spinner";
+import { Spinner }       from "@/components/ui/Spinner";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { cn } from "@/lib/utils";
 import {
   useSrsDocuments,
@@ -24,6 +26,7 @@ import {
   useAddSrsSection,
   useUpdateSrsSection,
   useDeleteSrsSection,
+  useSetSrsVisibility,
 } from "../hooks/useSrs";
 import type {
   SrsDocumentSummary,
@@ -722,24 +725,32 @@ function DocumentMetaBar({
   methodology,
   status,
   version,
+  isPublished,
   onUpdate,
   onDelete,
   onExportPdf,
+  onTogglePublish,
   isUpdating,
   isDeleting,
   isExporting,
+  isTogglingPublish,
 }: {
-  title:       string;
-  methodology?: SrsMethodology;
-  status?:     SrsStatus;
-  version?:    string;
-  onUpdate:    (field: "title" | "status" | "version", value: string) => void;
-  onDelete:    () => void;
-  onExportPdf: () => void;
-  isUpdating:  boolean;
-  isDeleting:  boolean;
-  isExporting: boolean;
+  title:              string;
+  methodology?:       SrsMethodology;
+  status?:            SrsStatus;
+  version?:           string;
+  isPublished?:       boolean;
+  onUpdate:           (field: "title" | "status" | "version", value: string) => void;
+  onDelete:           () => void;
+  onExportPdf:        () => void;
+  onTogglePublish:    () => void;
+  isUpdating:         boolean;
+  isDeleting:         boolean;
+  isExporting:        boolean;
+  isTogglingPublish:  boolean;
 }) {
+  const user      = useAuthStore((s) => s.user);
+  const isTeacher = user?.role === "Teacher" || user?.role === "SuperAdmin";
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleVal,     setTitleVal]     = useState(title);
 
@@ -793,6 +804,28 @@ function DocumentMetaBar({
       />
 
       {isUpdating && <Spinner size="xs" className="text-primary-500 flex-shrink-0" />}
+
+      {/* Publish toggle — teacher/admin only */}
+      {isTeacher && (
+        <button
+          onClick={onTogglePublish}
+          disabled={isTogglingPublish}
+          title={isPublished ? "Unpublish document" : "Publish to students"}
+          className={cn(
+            "flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors disabled:opacity-60",
+            isPublished
+              ? "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+              : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+          )}
+        >
+          {isTogglingPublish ? (
+            <Spinner size="xs" className="text-current" />
+          ) : (
+            <span className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0", isPublished ? "bg-emerald-500" : "bg-slate-400")} />
+          )}
+          {isPublished ? "Published" : "Unpublished"}
+        </button>
+      )}
 
       {/* Export PDF */}
       <button
@@ -924,17 +957,20 @@ export function SrsEditor() {
   const [isExporting,     setIsExporting]     = useState(false);
   const [localStatus,     setLocalStatus]     = useState<SrsStatus>("Draft");
   const [localVersion,    setLocalVersion]    = useState("");
+  const [confirmDocOpen,  setConfirmDocOpen]  = useState(false);
+  const [confirmSectionId, setConfirmSectionId] = useState<string | null>(null);
 
   const updateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { data: doc, isLoading: docLoading } = useSrsDocument(selectedDocId);
 
-  const { mutate: createDoc,     isPending: isCreating       } = useCreateSrsDocument();
-  const { mutate: updateDoc,     isPending: isUpdating       } = useUpdateSrsDocument(selectedDocId ?? "");
-  const { mutate: deleteDoc,     isPending: isDeleting       } = useDeleteSrsDocument();
-  const { mutate: addSection,    isPending: isAdding         } = useAddSrsSection(selectedDocId ?? "");
-  const { mutate: updateSection, isPending: isSavingSection  } = useUpdateSrsSection(selectedDocId ?? "");
-  const { mutate: deleteSection                              } = useDeleteSrsSection(selectedDocId ?? "");
+  const { mutate: createDoc,       isPending: isCreating          } = useCreateSrsDocument();
+  const { mutate: updateDoc,       isPending: isUpdating          } = useUpdateSrsDocument(selectedDocId ?? "");
+  const { mutate: deleteDoc,       isPending: isDeletingDoc        } = useDeleteSrsDocument();
+  const { mutate: addSection,      isPending: isAdding            } = useAddSrsSection(selectedDocId ?? "");
+  const { mutate: updateSection,   isPending: isSavingSection     } = useUpdateSrsSection(selectedDocId ?? "");
+  const { mutate: deleteSection,   isPending: isDeletingSection   } = useDeleteSrsSection(selectedDocId ?? "");
+  const { mutate: setVisibility,   isPending: isTogglingPublish   } = useSetSrsVisibility(selectedDocId ?? "");
 
   const sections = doc
     ? [...(doc.sections ?? [])].sort((a, b) => a.orderIndex - b.orderIndex)
@@ -1011,11 +1047,8 @@ export function SrsEditor() {
 
   const handleDeleteDoc = useCallback(() => {
     if (!selectedDocId) return;
-    if (!window.confirm("Delete this document and all its sections?")) return;
-    deleteDoc(selectedDocId, {
-      onSuccess: () => { setSelectedDocId(null); setActiveSectionId(null); },
-    });
-  }, [selectedDocId, deleteDoc]);
+    setConfirmDocOpen(true);
+  }, [selectedDocId]);
 
   const handleExportPdf = useCallback(async () => {
     if (!doc) return;
@@ -1046,12 +1079,9 @@ export function SrsEditor() {
 
   const handleDeleteSection = useCallback(
     (sectionId: string) => {
-      if (!window.confirm("Delete this section?")) return;
-      deleteSection(sectionId, {
-        onSuccess: () => { if (activeSectionId === sectionId) setActiveSectionId(null); },
-      });
+      setConfirmSectionId(sectionId);
     },
-    [deleteSection, activeSectionId]
+    []
   );
 
   // ── Render ─────────────────────────────────────────────────────────────────
@@ -1085,12 +1115,15 @@ export function SrsEditor() {
               methodology={doc.methodology}
               status={localStatus}
               version={localVersion}
+              isPublished={doc.isPublished}
               onUpdate={handleMetaUpdate}
               onDelete={handleDeleteDoc}
               onExportPdf={handleExportPdf}
+              onTogglePublish={() => setVisibility({ isPublished: !doc.isPublished })}
               isUpdating={isUpdating}
-              isDeleting={isDeleting}
+              isDeleting={isDeletingDoc}
               isExporting={isExporting}
+              isTogglingPublish={isTogglingPublish}
             />
 
             <div className="flex flex-1 min-h-0">
@@ -1175,6 +1208,43 @@ export function SrsEditor() {
         onClose={() => setNewDocModalOpen(false)}
         onCreate={handleCreateDoc}
         isCreating={isCreating}
+      />
+
+      {/* Delete document confirmation */}
+      <ConfirmDialog
+        open={confirmDocOpen}
+        onClose={() => setConfirmDocOpen(false)}
+        onConfirm={() =>
+          deleteDoc(selectedDocId!, {
+            onSuccess: () => {
+              setConfirmDocOpen(false);
+              setSelectedDocId(null);
+              setActiveSectionId(null);
+            },
+          })
+        }
+        loading={isDeletingDoc}
+        title="Delete document?"
+        message="This will permanently delete this document and all its sections. This action cannot be undone."
+        confirmLabel="Delete Document"
+      />
+
+      {/* Delete section confirmation */}
+      <ConfirmDialog
+        open={confirmSectionId !== null}
+        onClose={() => setConfirmSectionId(null)}
+        onConfirm={() =>
+          deleteSection(confirmSectionId!, {
+            onSuccess: () => {
+              if (activeSectionId === confirmSectionId) setActiveSectionId(null);
+              setConfirmSectionId(null);
+            },
+          })
+        }
+        loading={isDeletingSection}
+        title="Delete section?"
+        message="This will permanently delete this section and its content. This action cannot be undone."
+        confirmLabel="Delete Section"
       />
     </div>
   );

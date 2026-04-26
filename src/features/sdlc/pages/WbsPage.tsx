@@ -1,12 +1,17 @@
-import { Card } from "@/components/ui/Card";
+import { WbsPlanner } from "../components/WbsPlanner";
 
 export function WbsPage() {
   return (
-    <div className="space-y-6">
-      <h1 className="heading-2">WBS Planner</h1>
-      <Card variant="bordered">
-        <p className="body-sm text-slate-400">WBS planner coming soon.</p>
-      </Card>
+    <div className="space-y-4">
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">WBS Planner</h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Build Work Breakdown Structure diagrams.
+          </p>
+        </div>
+      </div>
+      <WbsPlanner />
     </div>
   );
 }

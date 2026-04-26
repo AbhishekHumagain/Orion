@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useAuthStore } from "@/store";
 import Editor, { type Monaco } from "@monaco-editor/react";
-import { Spinner } from "@/components/ui/Spinner";
+import { Spinner }       from "@/components/ui/Spinner";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { cn } from "@/lib/utils";
 import { umlApi } from "@/api";
 import {
@@ -9,6 +11,7 @@ import {
   useCreateUmlDiagram,
   useUpdateUmlDiagram,
   useDeleteUmlDiagram,
+  useSetUmlVisibility,
 } from "../hooks/useUml";
 import type { UmlDiagramType } from "@/types";
 
@@ -595,9 +598,13 @@ function PreviewPanel({
 export function UmlEditor() {
   const { data: diagrams, isLoading: diagramsLoading } = useUmlDiagrams();
 
+  const user      = useAuthStore((s) => s.user);
+  const isTeacher = user?.role === "Teacher" || user?.role === "SuperAdmin";
+
   // Active diagram selection
-  const [selectedId,  setSelectedId]  = useState<string | null>(null);
-  const [newModalOpen, setNewModalOpen] = useState(false);
+  const [selectedId,    setSelectedId]    = useState<string | null>(null);
+  const [newModalOpen,  setNewModalOpen]  = useState(false);
+  const [confirmOpen,   setConfirmOpen]   = useState(false);
 
   // Editor state
   const [content,   setContent]   = useState("");
@@ -612,9 +619,10 @@ export function UmlEditor() {
   const renderAbortRef = useRef<AbortController | null>(null);
 
   const { data: loadedDiagram, isLoading: diagramLoading } = useUmlDiagram(selectedId);
-  const { mutate: createDiagram, isPending: isCreating } = useCreateUmlDiagram();
-  const { mutate: updateDiagram, isPending: isSaving    } = useUpdateUmlDiagram();
-  const { mutate: deleteDiagram, isPending: isDeleting  } = useDeleteUmlDiagram();
+  const { mutate: createDiagram,  isPending: isCreating         } = useCreateUmlDiagram();
+  const { mutate: updateDiagram,  isPending: isSaving           } = useUpdateUmlDiagram();
+  const { mutate: deleteDiagram,  isPending: isDeleting         } = useDeleteUmlDiagram();
+  const { mutate: setVisibility,  isPending: isTogglingPublish  } = useSetUmlVisibility(selectedId ?? "");
 
   // ── Sync loaded diagram into editor ────────────────────────────────────────
 
@@ -707,18 +715,8 @@ export function UmlEditor() {
 
   const handleDelete = useCallback(() => {
     if (!selectedId) return;
-    if (!window.confirm("Delete this diagram? This cannot be undone.")) return;
-    deleteDiagram(selectedId, {
-      onSuccess: () => {
-        setSelectedId(null);
-        setContent("");
-        setSavedContent("");
-        setTitle("");
-        setSavedTitle("");
-        setSvgContent("");
-      },
-    });
-  }, [selectedId, deleteDiagram]);
+    setConfirmOpen(true);
+  }, [selectedId]);
 
   const handleSelectDiagram = (id: string) => {
     if (id === selectedId) return;
@@ -809,6 +807,28 @@ export function UmlEditor() {
                   )}
                   Save
                 </button>
+
+                {/* Publish toggle — teacher/admin only */}
+                {isTeacher && (
+                  <button
+                    onClick={() => setVisibility({ isPublished: !loadedDiagram?.isPublished })}
+                    disabled={isTogglingPublish}
+                    title={loadedDiagram?.isPublished ? "Unpublish diagram" : "Publish to students"}
+                    className={cn(
+                      "flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors flex-shrink-0 disabled:opacity-60",
+                      loadedDiagram?.isPublished
+                        ? "bg-emerald-900/40 border-emerald-700 text-emerald-400 hover:bg-emerald-900/60"
+                        : "bg-slate-700 border-slate-600 text-slate-400 hover:bg-slate-600"
+                    )}
+                  >
+                    {isTogglingPublish ? (
+                      <Spinner size="xs" className="text-current" />
+                    ) : (
+                      <span className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0", loadedDiagram?.isPublished ? "bg-emerald-400" : "bg-slate-500")} />
+                    )}
+                    {loadedDiagram?.isPublished ? "Published" : "Unpublished"}
+                  </button>
+                )}
 
                 {/* Delete */}
                 <button
@@ -940,6 +960,28 @@ export function UmlEditor() {
         onClose={() => setNewModalOpen(false)}
         onCreate={handleCreate}
         isCreating={isCreating}
+      />
+
+      <ConfirmDialog
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={() =>
+          deleteDiagram(selectedId!, {
+            onSuccess: () => {
+              setConfirmOpen(false);
+              setSelectedId(null);
+              setContent("");
+              setSavedContent("");
+              setTitle("");
+              setSavedTitle("");
+              setSvgContent("");
+            },
+          })
+        }
+        loading={isDeleting}
+        title="Delete diagram?"
+        message="This will permanently delete this diagram. This action cannot be undone."
+        confirmLabel="Delete Diagram"
       />
     </div>
   );

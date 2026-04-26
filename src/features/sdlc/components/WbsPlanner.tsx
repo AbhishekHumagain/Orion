@@ -18,7 +18,8 @@ import {
   MarkerType,
 } from "@xyflow/react";
 
-import { Spinner } from "@/components/ui/Spinner";
+import { Spinner }       from "@/components/ui/Spinner";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { cn } from "@/lib/utils";
 import {
   useWbsDocuments,
@@ -296,6 +297,8 @@ function NodePropertiesPanel({
   const { mutate: updateNode, isPending: isSaving }  = useUpdateWbsNode(documentId);
   const { mutate: deleteNode, isPending: isDeleting } = useDeleteWbsNode(documentId);
 
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
   // Find node in flattened tree
   function findNode(list: WbsNode[]): WbsNode | undefined {
     for (const n of list) {
@@ -359,10 +362,7 @@ function NodePropertiesPanel({
     });
   };
 
-  const handleDelete = () => {
-    if (!window.confirm("Delete this node and all its children?")) return;
-    deleteNode(nodeId, { onSuccess: onClose });
-  };
+  const handleDelete = () => setConfirmOpen(true);
 
   const fld = (label: string, child: React.ReactNode) => (
     <div>
@@ -526,6 +526,16 @@ function NodePropertiesPanel({
           </button>
         )}
       </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={() => deleteNode(nodeId, { onSuccess: () => { setConfirmOpen(false); onClose(); } })}
+        loading={isDeleting}
+        title="Delete node?"
+        message="This will permanently delete this node and all its children. This action cannot be undone."
+        confirmLabel="Delete Node"
+      />
     </div>
   );
 }
@@ -756,6 +766,7 @@ export function WbsPlanner() {
   const [selectedDocId,  setSelectedDocId]  = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [newDocModal,    setNewDocModal]     = useState(false);
+  const [confirmDocOpen, setConfirmDocOpen] = useState(false);
 
   const { data: doc, isLoading: docLoading } = useWbsDocument(selectedDocId);
 
@@ -869,11 +880,8 @@ export function WbsPlanner() {
 
   const handleDeleteDoc = useCallback(() => {
     if (!selectedDocId) return;
-    if (!window.confirm("Delete this WBS document and all its nodes?")) return;
-    deleteDoc(selectedDocId, {
-      onSuccess: () => { setSelectedDocId(null); setSelectedNodeId(null); },
-    });
-  }, [selectedDocId, deleteDoc]);
+    setConfirmDocOpen(true);
+  }, [selectedDocId]);
 
   // ── Meta bar state (title, status, version) ──────────────────────────────
   const [localStatus,  setLocalStatus]  = useState<WbsDocumentStatus>("Draft");
@@ -1088,6 +1096,24 @@ export function WbsPlanner() {
         onClose={() => setNewDocModal(false)}
         onCreate={handleCreateDoc}
         isCreating={isCreating}
+      />
+
+      <ConfirmDialog
+        open={confirmDocOpen}
+        onClose={() => setConfirmDocOpen(false)}
+        onConfirm={() =>
+          deleteDoc(selectedDocId!, {
+            onSuccess: () => {
+              setConfirmDocOpen(false);
+              setSelectedDocId(null);
+              setSelectedNodeId(null);
+            },
+          })
+        }
+        loading={isDeleting}
+        title="Delete document?"
+        message="This will permanently delete this WBS document and all its nodes. This action cannot be undone."
+        confirmLabel="Delete Document"
       />
     </div>
   );

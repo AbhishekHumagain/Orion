@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import Editor, { type Monaco } from "@monaco-editor/react";
-import { Spinner } from "@/components/ui/Spinner";
+import { Spinner }       from "@/components/ui/Spinner";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { cn } from "@/lib/utils";
 import { umlApi } from "@/api";
 import {
@@ -596,8 +597,9 @@ export function UmlEditor() {
   const { data: diagrams, isLoading: diagramsLoading } = useUmlDiagrams();
 
   // Active diagram selection
-  const [selectedId,  setSelectedId]  = useState<string | null>(null);
-  const [newModalOpen, setNewModalOpen] = useState(false);
+  const [selectedId,    setSelectedId]    = useState<string | null>(null);
+  const [newModalOpen,  setNewModalOpen]  = useState(false);
+  const [confirmOpen,   setConfirmOpen]   = useState(false);
 
   // Editor state
   const [content,   setContent]   = useState("");
@@ -707,18 +709,8 @@ export function UmlEditor() {
 
   const handleDelete = useCallback(() => {
     if (!selectedId) return;
-    if (!window.confirm("Delete this diagram? This cannot be undone.")) return;
-    deleteDiagram(selectedId, {
-      onSuccess: () => {
-        setSelectedId(null);
-        setContent("");
-        setSavedContent("");
-        setTitle("");
-        setSavedTitle("");
-        setSvgContent("");
-      },
-    });
-  }, [selectedId, deleteDiagram]);
+    setConfirmOpen(true);
+  }, [selectedId]);
 
   const handleSelectDiagram = (id: string) => {
     if (id === selectedId) return;
@@ -940,6 +932,28 @@ export function UmlEditor() {
         onClose={() => setNewModalOpen(false)}
         onCreate={handleCreate}
         isCreating={isCreating}
+      />
+
+      <ConfirmDialog
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={() =>
+          deleteDiagram(selectedId!, {
+            onSuccess: () => {
+              setConfirmOpen(false);
+              setSelectedId(null);
+              setContent("");
+              setSavedContent("");
+              setTitle("");
+              setSavedTitle("");
+              setSvgContent("");
+            },
+          })
+        }
+        loading={isDeleting}
+        title="Delete diagram?"
+        message="This will permanently delete this diagram. This action cannot be undone."
+        confirmLabel="Delete Diagram"
       />
     </div>
   );

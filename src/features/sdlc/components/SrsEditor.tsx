@@ -12,7 +12,8 @@ import { Table } from "@tiptap/extension-table";
 import TableRow from "@tiptap/extension-table-row";
 import TableHeader from "@tiptap/extension-table-header";
 import TableCell from "@tiptap/extension-table-cell";
-import { Spinner } from "@/components/ui/Spinner";
+import { Spinner }       from "@/components/ui/Spinner";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { cn } from "@/lib/utils";
 import {
   useSrsDocuments,
@@ -924,6 +925,8 @@ export function SrsEditor() {
   const [isExporting,     setIsExporting]     = useState(false);
   const [localStatus,     setLocalStatus]     = useState<SrsStatus>("Draft");
   const [localVersion,    setLocalVersion]    = useState("");
+  const [confirmDocOpen,  setConfirmDocOpen]  = useState(false);
+  const [confirmSectionId, setConfirmSectionId] = useState<string | null>(null);
 
   const updateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -931,10 +934,10 @@ export function SrsEditor() {
 
   const { mutate: createDoc,     isPending: isCreating       } = useCreateSrsDocument();
   const { mutate: updateDoc,     isPending: isUpdating       } = useUpdateSrsDocument(selectedDocId ?? "");
-  const { mutate: deleteDoc,     isPending: isDeleting       } = useDeleteSrsDocument();
-  const { mutate: addSection,    isPending: isAdding         } = useAddSrsSection(selectedDocId ?? "");
-  const { mutate: updateSection, isPending: isSavingSection  } = useUpdateSrsSection(selectedDocId ?? "");
-  const { mutate: deleteSection                              } = useDeleteSrsSection(selectedDocId ?? "");
+  const { mutate: deleteDoc,     isPending: isDeletingDoc     } = useDeleteSrsDocument();
+  const { mutate: addSection,    isPending: isAdding          } = useAddSrsSection(selectedDocId ?? "");
+  const { mutate: updateSection, isPending: isSavingSection   } = useUpdateSrsSection(selectedDocId ?? "");
+  const { mutate: deleteSection, isPending: isDeletingSection } = useDeleteSrsSection(selectedDocId ?? "");
 
   const sections = doc
     ? [...(doc.sections ?? [])].sort((a, b) => a.orderIndex - b.orderIndex)
@@ -1011,11 +1014,8 @@ export function SrsEditor() {
 
   const handleDeleteDoc = useCallback(() => {
     if (!selectedDocId) return;
-    if (!window.confirm("Delete this document and all its sections?")) return;
-    deleteDoc(selectedDocId, {
-      onSuccess: () => { setSelectedDocId(null); setActiveSectionId(null); },
-    });
-  }, [selectedDocId, deleteDoc]);
+    setConfirmDocOpen(true);
+  }, [selectedDocId]);
 
   const handleExportPdf = useCallback(async () => {
     if (!doc) return;
@@ -1046,12 +1046,9 @@ export function SrsEditor() {
 
   const handleDeleteSection = useCallback(
     (sectionId: string) => {
-      if (!window.confirm("Delete this section?")) return;
-      deleteSection(sectionId, {
-        onSuccess: () => { if (activeSectionId === sectionId) setActiveSectionId(null); },
-      });
+      setConfirmSectionId(sectionId);
     },
-    [deleteSection, activeSectionId]
+    []
   );
 
   // ── Render ─────────────────────────────────────────────────────────────────
@@ -1089,7 +1086,7 @@ export function SrsEditor() {
               onDelete={handleDeleteDoc}
               onExportPdf={handleExportPdf}
               isUpdating={isUpdating}
-              isDeleting={isDeleting}
+              isDeleting={isDeletingDoc}
               isExporting={isExporting}
             />
 
@@ -1175,6 +1172,43 @@ export function SrsEditor() {
         onClose={() => setNewDocModalOpen(false)}
         onCreate={handleCreateDoc}
         isCreating={isCreating}
+      />
+
+      {/* Delete document confirmation */}
+      <ConfirmDialog
+        open={confirmDocOpen}
+        onClose={() => setConfirmDocOpen(false)}
+        onConfirm={() =>
+          deleteDoc(selectedDocId!, {
+            onSuccess: () => {
+              setConfirmDocOpen(false);
+              setSelectedDocId(null);
+              setActiveSectionId(null);
+            },
+          })
+        }
+        loading={isDeletingDoc}
+        title="Delete document?"
+        message="This will permanently delete this document and all its sections. This action cannot be undone."
+        confirmLabel="Delete Document"
+      />
+
+      {/* Delete section confirmation */}
+      <ConfirmDialog
+        open={confirmSectionId !== null}
+        onClose={() => setConfirmSectionId(null)}
+        onConfirm={() =>
+          deleteSection(confirmSectionId!, {
+            onSuccess: () => {
+              if (activeSectionId === confirmSectionId) setActiveSectionId(null);
+              setConfirmSectionId(null);
+            },
+          })
+        }
+        loading={isDeletingSection}
+        title="Delete section?"
+        message="This will permanently delete this section and its content. This action cannot be undone."
+        confirmLabel="Delete Section"
       />
     </div>
   );

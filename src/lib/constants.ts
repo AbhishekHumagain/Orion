@@ -22,11 +22,6 @@ export const ROUTES = {
   DASHBOARD:   "/dashboard",
   PROFILE:     "/profile",
 
-  // Classes
-  CLASSES:       "/classes",
-  CLASS_DETAIL:  "/classes/:id",
-  CLASS_ENROLL:  "/classes/enroll",
-
   // Content
   CONTENT:        "/content",
   CONTENT_DETAIL: "/content/:id",
@@ -58,11 +53,6 @@ export const QK = {
   users:    {
     all:    (p?: object)  => ["users", p ?? {}],
     detail: (id: string)  => ["users", id],
-  },
-  classes:  {
-    all:     (p?: object) => ["classes", p ?? {}],
-    detail:  (id: string) => ["classes", id],
-    modules: (id: string) => ["classes", id, "modules"],
   },
   content:  {
     all:      (p?: object) => ["content", p ?? {}],

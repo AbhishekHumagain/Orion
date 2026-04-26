@@ -17,10 +17,6 @@ const ForgotPage       = lazy(() => import("@/features/auth/pages/ForgotPassword
 // ─── Dashboard ────────────────────────────────────────────────────────────────
 const DashboardPage    = lazy(() => import("@/features/dashboard/pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
 
-// ─── Classes ──────────────────────────────────────────────────────────────────
-const ClassesPage      = lazy(() => import("@/features/classes/pages/ClassesPage").then((m) => ({ default: m.ClassesPage })));
-const ClassDetailPage  = lazy(() => import("@/features/classes/pages/ClassDetailPage").then((m) => ({ default: m.ClassDetailPage })));
-
 // ─── Content ──────────────────────────────────────────────────────────────────
 const ContentPage       = lazy(() => import("@/features/content/pages/ContentPage").then((m) => ({ default: m.ContentPage })));
 const ContentDetailPage = lazy(() => import("@/features/content/pages/ContentDetailPage").then((m) => ({ default: m.ContentDetailPage })));
@@ -81,10 +77,6 @@ export const router = createBrowserRouter([
 
           // Profile
           { path: ROUTES.PROFILE, element: <ProfilePage /> },
-
-          // Classes
-          { path: ROUTES.CLASSES,      element: <ClassesPage /> },
-          { path: ROUTES.CLASS_DETAIL, element: <ClassDetailPage /> },
 
           // Content
           { path: ROUTES.CONTENT,        element: <ContentPage /> },

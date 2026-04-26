@@ -26,7 +26,6 @@ export function AdminDashboard() {
           <StatCard label="Total Users"       value={stats?.totalUsers ?? 0} />
           <StatCard label="Students"          value={stats?.totalStudents ?? 0} />
           <StatCard label="Teachers"          value={stats?.totalTeachers ?? 0} />
-          <StatCard label="Classes"           value={stats?.totalClasses ?? 0} />
           <StatCard label="Content Items"     value={stats?.totalContent ?? 0} />
           <StatCard label="Active Today"      value={stats?.activeUsersToday ?? 0} />
         </div>

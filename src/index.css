@@ -60,6 +60,25 @@
   .animate-in { animation: fade-in 0.15s ease-out; }
 }
 
+/* ─── React Flow / WBS Planner ───────────────────────────────────────────── */
+.react-flow__handle {
+  width: 10px !important;
+  height: 10px !important;
+  background: #7D7F63 !important;
+  border: 2px solid #fff !important;
+  border-radius: 50% !important;
+}
+.react-flow__handle-top { top: -5px !important; }
+.react-flow__handle-bottom { bottom: -5px !important; }
+.react-flow__edge-path { stroke: #cbd5e1; stroke-width: 2; }
+.react-flow__edge.selected .react-flow__edge-path,
+.react-flow__edge:hover .react-flow__edge-path { stroke: #7D7F63; stroke-width: 2.5; }
+.react-flow__minimap { border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
+.react-flow__controls { box-shadow: 0 1px 4px 0 rgb(0 0 0 / 0.08); border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
+.react-flow__controls-button { border-bottom: 1px solid #e2e8f0 !important; background: #fff !important; }
+.react-flow__controls-button:hover { background: #f8fafc !important; }
+.react-flow__controls-button svg { fill: #475569; }
+
 /* ─── TipTap / ProseMirror rich-text editor styles ────────────────────────── */
 .tiptap-editor .ProseMirror {
   outline: none;

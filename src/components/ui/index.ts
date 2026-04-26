@@ -14,6 +14,7 @@ export type { BadgeVariant } from "./Badge";
 export { Avatar }      from "./Avatar";
 export { ProgressBar } from "./ProgressBar";
 export { Spinner }     from "./Spinner";
-export { Modal }       from "./Modal";
+export { Modal }         from "./Modal";
+export { ConfirmDialog } from "./ConfirmDialog";
 export { Table }       from "./Table";
 export { Tabs }        from "./Tabs";

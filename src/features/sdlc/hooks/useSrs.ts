@@ -10,6 +10,7 @@ import type {
   AddSrsSectionRequest,
   UpdateSrsSectionRequest,
   ReorderSectionsRequest,
+  SetVisibilityRequest,
 } from "@/types";
 
 // ─── Query keys ───────────────────────────────────────────────────────────────
@@ -209,5 +210,19 @@ export function useReorderSrsSections(documentId: string) {
       qc.invalidateQueries({ queryKey: srsKeys.detail(documentId) });
     },
     onError: () => toast.error("Failed to reorder sections."),
+  });
+}
+
+/** PATCH /api/srs/documents/{id}/visibility — teacher-only publish toggle */
+export function useSetSrsVisibility(id: string) {
+  const qc = useQueryClient();
+  return useMutation<unknown, Error, SetVisibilityRequest>({
+    mutationFn: (body) => srsApi.setVisibility(id, body),
+    onSuccess: (_, { isPublished }) => {
+      qc.invalidateQueries({ queryKey: srsKeys.all });
+      qc.invalidateQueries({ queryKey: srsKeys.detail(id) });
+      toast.success(isPublished ? "Document published." : "Document unpublished.");
+    },
+    onError: () => toast.error("Failed to update visibility."),
   });
 }

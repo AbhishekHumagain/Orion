@@ -18,7 +18,6 @@ import { cn } from "@/lib/utils";
 // ─── Breadcrumb label map ─────────────────────────────────────────────────────
 const ROUTE_LABELS: Record<string, string> = {
   [ROUTES.DASHBOARD]:          "Dashboard",
-  [ROUTES.CLASSES]:            "Classes",
   [ROUTES.CONTENT]:            "Content",
   [ROUTES.PLAYGROUND]:         "Code Playground",
   [ROUTES.PLAYGROUND_OOP]:     "OOP",

@@ -110,6 +110,11 @@ function computeAutoLayout(roots: WbsNode[]): Map<string, { x: number; y: number
   return positions;
 }
 
+/** Recursively count every node in the tree (including nested children). */
+function countAllNodes(nodes: WbsNode[]): number {
+  return nodes.reduce((sum, n) => sum + 1 + countAllNodes(n.children ?? []), 0);
+}
+
 // ─── Tree → React Flow conversion ────────────────────────────────────────────
 
 interface WbsNodeData {
@@ -786,7 +791,7 @@ export function WbsPlanner() {
       });
       setRfEdges(edges);
     }
-  }, [doc?.id, doc?.nodes?.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [doc?.id, countAllNodes(doc?.nodes ?? [])]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Persist drag positions to API (debounced per-node)
   const dragTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());

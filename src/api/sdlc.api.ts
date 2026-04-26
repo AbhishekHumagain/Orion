@@ -7,8 +7,12 @@ import type {
   AddSrsSectionRequest,
   UpdateSrsSectionRequest,
   ReorderSectionsRequest,
-  ApiResponse,
-  WbsProject,
+  CreateWbsDocumentRequest,
+  UpdateWbsDocumentRequest,
+  AddWbsNodeRequest,
+  UpdateWbsNodeRequest,
+  MoveWbsNodeRequest,
+  UpdateWbsNodePositionsRequest,
 } from "@/types";
 
 // ─── SRS ──────────────────────────────────────────────────────────────────────
@@ -131,20 +135,76 @@ export const umlApi = {
 };
 
 // ─── WBS ─────────────────────────────────────────────────────────────────────
+// All routes live under /api/wbs/  (apiClient baseURL = BASE_URL/api)
 
 export const wbsApi = {
+  // ── Documents ─────────────────────────────────────────────────────────────
+
+  /** GET /api/wbs/documents — summary list (no nodes) */
   getAll: () =>
-    apiClient.get<ApiResponse<WbsProject[]>>("/wbs").then((r) => r.data),
+    apiClient.get<unknown>("/wbs/documents").then((r) => r.data),
 
+  /** GET /api/wbs/documents/{id} — full document with nested node tree */
   getById: (id: string) =>
-    apiClient.get<ApiResponse<WbsProject>>(`/wbs/${id}`).then((r) => r.data),
+    apiClient.get<unknown>(`/wbs/documents/${id}`).then((r) => r.data),
 
-  create: (body: Partial<WbsProject>) =>
-    apiClient.post<ApiResponse<WbsProject>>("/wbs", body).then((r) => r.data),
+  /** POST /api/wbs/documents — returns 201 with new UUID string */
+  create: (body: CreateWbsDocumentRequest) =>
+    apiClient.post<string>("/wbs/documents", body).then((r) => r.data),
 
-  update: (id: string, body: Partial<WbsProject>) =>
-    apiClient.put<ApiResponse<WbsProject>>(`/wbs/${id}`, body).then((r) => r.data),
+  /** PUT /api/wbs/documents/{id} — update metadata only */
+  update: (id: string, body: UpdateWbsDocumentRequest) =>
+    apiClient.put<unknown>(`/wbs/documents/${id}`, body).then((r) => r.data),
 
+  /** DELETE /api/wbs/documents/{id} — soft-delete */
   delete: (id: string) =>
-    apiClient.delete<ApiResponse<null>>(`/wbs/${id}`).then((r) => r.data),
+    apiClient.delete<void>(`/wbs/documents/${id}`).then((r) => r.data),
+
+  /** GET /api/wbs/documents/{id}/export — returns text/markdown */
+  exportMarkdown: (id: string) =>
+    apiClient
+      .get<string>(`/wbs/documents/${id}/export`, { responseType: "text" as const })
+      .then((r) => r.data),
+
+  // ── Nodes ─────────────────────────────────────────────────────────────────
+
+  /** POST /api/wbs/documents/{documentId}/nodes — returns 201 with new node UUID */
+  addNode: (documentId: string, body: AddWbsNodeRequest) =>
+    apiClient
+      .post<string>(`/wbs/documents/${documentId}/nodes`, body)
+      .then((r) => r.data),
+
+  /** PUT /api/wbs/documents/{documentId}/nodes/{nodeId} */
+  updateNode: (documentId: string, nodeId: string, body: UpdateWbsNodeRequest) =>
+    apiClient
+      .put<unknown>(`/wbs/documents/${documentId}/nodes/${nodeId}`, body)
+      .then((r) => r.data),
+
+  /** DELETE /api/wbs/documents/{documentId}/nodes/{nodeId} — cascades to children */
+  deleteNode: (documentId: string, nodeId: string) =>
+    apiClient
+      .delete<void>(`/wbs/documents/${documentId}/nodes/${nodeId}`)
+      .then((r) => r.data),
+
+  /** PUT /api/wbs/documents/{documentId}/nodes/{nodeId}/move */
+  moveNode: (documentId: string, nodeId: string, body: MoveWbsNodeRequest) =>
+    apiClient
+      .put<unknown>(`/wbs/documents/${documentId}/nodes/${nodeId}/move`, body)
+      .then((r) => r.data),
+
+  /** PUT /api/wbs/documents/{documentId}/nodes/positions — batch update canvas positions */
+  updatePositions: (documentId: string, body: UpdateWbsNodePositionsRequest) =>
+    apiClient
+      .put<unknown>(`/wbs/documents/${documentId}/nodes/positions`, body)
+      .then((r) => r.data),
+
+  // ── Templates ─────────────────────────────────────────────────────────────
+
+  /** GET /api/wbs/templates — list all active templates */
+  getTemplates: () =>
+    apiClient.get<unknown>("/wbs/templates").then((r) => r.data),
+
+  /** GET /api/wbs/templates/{id} — template with full node tree */
+  getTemplate: (id: string) =>
+    apiClient.get<unknown>(`/wbs/templates/${id}`).then((r) => r.data),
 };

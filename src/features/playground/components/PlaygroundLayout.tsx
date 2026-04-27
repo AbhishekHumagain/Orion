@@ -11,9 +11,11 @@ import {
   useSaveExample,
   useCreateLesson,
   useCreateExample,
+  useDeleteExample,
 } from "../hooks/usePlayground";
 import { LessonFormModal } from "./LessonFormModal";
 import { ExampleFormModal } from "./ExampleFormModal";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import type { PlaygroundCategory, PlaygroundLesson, PlaygroundCodeExample } from "@/types";
 import type { BadgeVariant } from "@/components/ui/Badge";
 
@@ -116,30 +118,51 @@ function LessonSidebar({
 // ─── Example Tabs ─────────────────────────────────────────────────────────────
 
 function ExampleTabs({
-  examples, activeIndex, onSelect, isTeacher, onAddExample,
+  examples, activeIndex, onSelect, isTeacher, onAddExample, onDeleteExample,
 }: {
-  examples:    PlaygroundCodeExample[];
-  activeIndex: number;
-  onSelect:    (i: number) => void;
-  isTeacher:   boolean;
-  onAddExample:() => void;
+  examples:         PlaygroundCodeExample[];
+  activeIndex:      number;
+  onSelect:         (i: number) => void;
+  isTeacher:        boolean;
+  onAddExample:     () => void;
+  onDeleteExample:  (exampleId: string, title: string) => void;
 }) {
   return (
     <div className="flex items-center border-b border-slate-700 bg-slate-800 px-2 pt-1 gap-1 min-h-[36px]">
       {examples.map((ex, i) => (
-        <button
-          key={ex.id}
-          onClick={() => onSelect(i)}
-          className={cn(
-            "px-3 py-1.5 text-xs font-medium rounded-t border-b-2 transition-colors",
-            i === activeIndex
-              ? "border-primary-400 text-primary-300 bg-slate-700"
-              : "border-transparent text-slate-400 hover:text-slate-200"
+        <div key={ex.id} className="group relative flex items-center">
+          <button
+            onClick={() => onSelect(i)}
+            className={cn(
+              "px-3 py-1.5 text-xs font-medium rounded-t border-b-2 transition-colors",
+              isTeacher ? "pr-5" : "",
+              i === activeIndex
+                ? "border-primary-400 text-primary-300 bg-slate-700"
+                : "border-transparent text-slate-400 hover:text-slate-200"
+            )}
+          >
+            {ex.title || `Example ${i + 1}`}
+          </button>
+
+          {/* Delete × — teacher only, revealed on group hover */}
+          {isTeacher && (
+            <button
+              onClick={(e) => { e.stopPropagation(); onDeleteExample(ex.id, ex.title || `Example ${i + 1}`); }}
+              title="Delete example"
+              className={cn(
+                "absolute right-0.5 top-1/2 -translate-y-1/2",
+                "w-4 h-4 flex items-center justify-center rounded",
+                "text-slate-500 hover:text-red-400 hover:bg-slate-600",
+                "opacity-0 group-hover:opacity-100 transition-opacity",
+                "text-[10px] leading-none font-bold"
+              )}
+            >
+              ×
+            </button>
           )}
-        >
-          {ex.title || `Example ${i + 1}`}
-        </button>
+        </div>
       ))}
+
       {isTeacher && (
         <button
           onClick={onAddExample}
@@ -243,6 +266,14 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
   const { mutate: saveExample,  isPending: isSaving  } = useSaveExample(selectedLessonId ?? "");
   const { mutate: createLesson }  = useCreateLesson(category);
   const { mutate: createExample } = useCreateExample(selectedLessonId ?? "");
+  const { mutate: deleteExample, isPending: isDeleting } = useDeleteExample(selectedLessonId ?? "");
+
+  // Confirm-delete state
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
+
+  const handleDeleteExample = (exampleId: string, title: string) => {
+    setPendingDelete({ id: exampleId, title });
+  };
 
   // Normalise field name: API may return "codeExamples" or "examples"
   const examples: PlaygroundCodeExample[] =
@@ -516,6 +547,7 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
                 onSelect={setActiveExampleIdx}
                 isTeacher={isTeacher}
                 onAddExample={() => setExampleModalOpen(true)}
+                onDeleteExample={handleDeleteExample}
               />
 
               {/* Monaco Editor */}
@@ -606,6 +638,27 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
         onSubmit={(data) => {
           createExample(data, { onSuccess: () => setExampleModalOpen(false) });
         }}
+      />
+
+      <ConfirmDialog
+        open={!!pendingDelete}
+        onClose={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (!pendingDelete) return;
+          deleteExample(pendingDelete.id, {
+            onSuccess: () => {
+              // If we deleted the active tab, move to the previous one (or 0)
+              setActiveExampleIdx((prev) => Math.max(0, prev - 1));
+              setPendingDelete(null);
+            },
+            onError: () => setPendingDelete(null),
+          });
+        }}
+        title="Delete Example"
+        message={`Delete "${pendingDelete?.title ?? ""}"? This cannot be undone.`}
+        confirmLabel="Delete"
+        loading={isDeleting}
+        intent="danger"
       />
     </div>
   );

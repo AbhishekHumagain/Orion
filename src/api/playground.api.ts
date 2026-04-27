@@ -53,6 +53,12 @@ export const playgroundApi = {
       .post<void>(`${BO}/examples`, body)
       .then((r) => r.data),
 
+  // ─── Examples — soft-delete  (Teacher / SuperAdmin — DELETE /api-bo/playground/examples/{id})
+  deleteExample: (exampleId: string) =>
+    apiClient
+      .delete<void>(`${BO}/examples/${exampleId}`)
+      .then((r) => r.data),
+
   // ─── Examples — full update  (Teacher / SuperAdmin — PUT /api-bo/playground/examples/{id})
   updateExample: (exampleId: string, body: UpdateExampleRequest) =>
     apiClient

@@ -104,6 +104,20 @@ export function useCreateExample(lessonId: string) {
   });
 }
 
+// ─── Teacher: delete example  DELETE /api-bo/playground/examples/{id} ───────
+
+export function useDeleteExample(lessonId: string) {
+  const qc = useQueryClient();
+  return useMutation<void, Error, string>({
+    mutationFn: (exampleId) => playgroundApi.deleteExample(exampleId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: playgroundKeys.lesson(lessonId) });
+      toast.success("Example deleted.");
+    },
+    onError: () => toast.error("Failed to delete example."),
+  });
+}
+
 // ─── Teacher: full update  PUT /api-bo/playground/examples/{id} ──────────────
 
 export function useUpdateExample(lessonId: string) {

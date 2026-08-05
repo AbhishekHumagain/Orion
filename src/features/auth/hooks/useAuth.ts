@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
 import { authApi, usersApi } from "@/api";
 import { useAuthStore, normalizeUser } from "@/store";
-import { ROUTES } from "@/lib/constants";
+import { ROUTES, ROLES } from "@/lib/constants";
 import type { LoginFormValues, RegisterFormValues } from "@/lib/validators";
 
 // ─── Login ────────────────────────────────────────────────────────────────────
@@ -31,7 +31,13 @@ export function useLogin() {
     onSuccess: ({ tokens, userInfo }) => {
       const user = normalizeUser(userInfo);
       setSession(tokens, user);
-      navigate(from, { replace: true });
+      // SuperAdmins land in the admin console; everyone else goes to their
+      // intended destination (or the dashboard). A genuine deep-link in
+      // `from` still wins for admins.
+      const explicitFrom = (location.state as { from?: Location })?.from?.pathname;
+      const target =
+        user.role === ROLES.SUPER_ADMIN ? (explicitFrom ?? ROUTES.ADMIN) : from;
+      navigate(target, { replace: true });
       toast.success(`Welcome back, ${user.firstName}!`);
     },
 

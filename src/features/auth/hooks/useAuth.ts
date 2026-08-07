@@ -29,7 +29,7 @@ export function useLogin() {
     },
 
     onSuccess: ({ tokens, userInfo }) => {
-      const user = normalizeUser(userInfo);
+      const user = normalizeUser(userInfo, tokens.access_token);
       setSession(tokens, user);
       // SuperAdmins land in the admin console; everyone else goes to their
       // intended destination (or the dashboard). A genuine deep-link in
@@ -83,7 +83,7 @@ export function useRegister() {
 
     onSuccess: ({ tokens, userInfo }) => {
       const { setSession } = useAuthStore.getState();
-      const user = normalizeUser(userInfo);
+      const user = normalizeUser(userInfo, tokens.access_token);
       setSession(tokens, user);
       navigate(ROUTES.DASHBOARD, { replace: true });
       toast.success(`Account created! Welcome to Orion, ${user.firstName}.`);

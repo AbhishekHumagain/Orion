@@ -10,16 +10,39 @@ import type { AuthUser, KeycloakTokenResponse, OidcUserInfo, UserRole } from "@/
  *  The JWT itself nests them under realm_access.roles.
  *  We check both so the same function works in either context.
  */
-function extractRole(info: OidcUserInfo): UserRole {
-  // 1. Flat top-level roles[] — what /userinfo typically returns
+function extractRole(info: OidcUserInfo, tokenRoles: string[] = []): UserRole {
+  // 1. Flat top-level roles[] — what /userinfo returns *if* a mapper adds it
   const flat = info.roles ?? [];
-  // 2. Nested realm_access.roles — present in the raw JWT payload
+  // 2. Nested realm_access.roles — present when userinfo includes it
   const nested = info.realm_access?.roles ?? [];
-  const all = [...flat, ...nested];
+  // 3. Roles decoded straight from the access-token JWT. Keycloak's /userinfo
+  //    endpoint does NOT include realm roles by default, but the access token
+  //    always carries realm_access.roles — so this is the reliable source.
+  const all = [...flat, ...nested, ...tokenRoles];
 
   if (all.includes("SuperAdmin")) return "SuperAdmin";
   if (all.includes("Teacher"))    return "Teacher";
   return "Student";
+}
+
+/** Base64URL-decode a JWT payload segment. Returns null on any malformation. */
+function decodeJwtPayload(token?: string | null): Record<string, unknown> | null {
+  try {
+    if (!token) return null;
+    const payload = token.split(".")[1];
+    if (!payload) return null;
+    return JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+  } catch {
+    return null;
+  }
+}
+
+/** Extract realm_access.roles from an access-token JWT. */
+export function rolesFromToken(token?: string | null): string[] {
+  const payload = decodeJwtPayload(token) as
+    | { realm_access?: { roles?: string[] } }
+    | null;
+  return payload?.realm_access?.roles ?? [];
 }
 
 /**
@@ -43,15 +66,17 @@ export function isTokenValid(): boolean {
   }
 }
 
-/** Map OIDC userinfo claims → normalized AuthUser stored in Zustand */
-export function normalizeUser(info: OidcUserInfo): AuthUser {
+/** Map OIDC userinfo claims → normalized AuthUser stored in Zustand.
+ *  Pass the access token so roles can be read from the JWT — the /userinfo
+ *  response usually omits realm roles. */
+export function normalizeUser(info: OidcUserInfo, accessToken?: string | null): AuthUser {
   return {
     id:         info.sub,
     username:   info.preferred_username,
     email:      info.email,
     firstName:  info.given_name,
     lastName:   info.family_name,
-    role:       extractRole(info),
+    role:       extractRole(info, rolesFromToken(accessToken)),
     avatarUrl:  info.picture,
   };
 }

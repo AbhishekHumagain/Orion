@@ -14,7 +14,6 @@ export const adminApi = {
    */
   getStats: () =>
     apiClient.get<DashboardStats>(`${BO}/stats`).then((r) => r.data),
-
   /**
    * GET /api-bo/dashboard/activities?page&size
    * Unified, time-ordered feed of recent student/teacher activity. SuperAdmin only.

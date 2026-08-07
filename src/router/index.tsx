@@ -41,6 +41,7 @@ const ProfilePage = lazy(() => import("@/features/profile/pages/ProfilePage").th
 // ─── Admin ────────────────────────────────────────────────────────────────────
 const AdminDashboardPage = lazy(() => import("@/features/admin/pages/AdminDashboardPage").then((m) => ({ default: m.AdminDashboardPage })));
 const AdminUsersPage     = lazy(() => import("@/features/admin/pages/AdminUsersPage").then((m) => ({ default: m.AdminUsersPage })));
+const AdminContentPage   = lazy(() => import("@/features/admin/pages/AdminContentPage").then((m) => ({ default: m.AdminContentPage })));
 const AdminFeaturesPage  = lazy(() => import("@/features/admin/pages/AdminFeaturesPage").then((m) => ({ default: m.AdminFeaturesPage })));
 
 // ─── 404 ──────────────────────────────────────────────────────────────────────
@@ -102,6 +103,7 @@ export const router = createBrowserRouter([
             children: [
               { path: ROUTES.ADMIN,          element: <AdminDashboardPage /> },
               { path: ROUTES.ADMIN_USERS,    element: <AdminUsersPage /> },
+              { path: ROUTES.ADMIN_CONTENT,  element: <AdminContentPage /> },
               { path: ROUTES.ADMIN_FEATURES, element: <AdminFeaturesPage /> },
             ],
           },

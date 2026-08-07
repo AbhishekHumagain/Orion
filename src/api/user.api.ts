@@ -1,5 +1,9 @@
 import { apiClient, BASE_URL } from "./client";
-import type { RegisterStudentRequest, RegisterTeacherRequest, BoUser } from "@/types";
+import type {
+  RegisterStudentRequest,
+  RegisterTeacherRequest,
+  BoUsersResponse,
+} from "@/types";
 
 // ─── User registration ────────────────────────────────────────────────────────
 
@@ -32,12 +36,12 @@ export const usersApi = {
 export const boUsersApi = {
   /**
    * GET /api-bo/users
-   * List all users in the Keycloak realm.
-   * Accessible by: SuperAdmin.
+   * List all users in the Keycloak realm. Accessible by: SuperAdmin.
+   * Backend wraps the raw Keycloak user list as { data, total }.
    */
   getAll: () =>
     apiClient
-      .get<BoUser[]>(`${BASE_URL}/api-bo/users`)
+      .get<BoUsersResponse>(`${BASE_URL}/api-bo/users`)
       .then((r) => r.data),
 
   /**

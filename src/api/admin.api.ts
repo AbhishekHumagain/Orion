@@ -1,20 +1,25 @@
-import { apiClient } from "./client";
-import type {
-  ApiResponse,
-  FeatureFlag,
-  UpdateFeatureFlagRequest,
-  PlatformStats,
-} from "@/types";
+import { apiClient, BASE_URL } from "./client";
+import type { DashboardStats, ActivityFeedResponse } from "@/types";
 
-const BASE = "/admin";
+// The back-office dashboard lives under /api-bo (not /api), so we pass an
+// absolute URL to override the apiClient's `${BASE_URL}/api` baseURL.
+// The JWT request interceptor still attaches the Bearer token automatically.
+const BO = `${BASE_URL}/api-bo/dashboard`;
 
 export const adminApi = {
+  /**
+   * GET /api-bo/dashboard/stats
+   * Aggregate user / content / login statistics. SuperAdmin only.
+   * Returns the DashboardStats object directly (not wrapped in ApiResponse).
+   */
   getStats: () =>
-    apiClient.get<ApiResponse<PlatformStats>>(`${BASE}/stats`).then((r) => r.data),
-
-  getFeatureFlags: () =>
-    apiClient.get<ApiResponse<FeatureFlag[]>>(`${BASE}/features`).then((r) => r.data),
-
-  updateFeatureFlag: (id: string, body: UpdateFeatureFlagRequest) =>
-    apiClient.put<ApiResponse<FeatureFlag>>(`${BASE}/features/${id}`, body).then((r) => r.data),
+    apiClient.get<DashboardStats>(`${BO}/stats`).then((r) => r.data),
+  /**
+   * GET /api-bo/dashboard/activities?page&size
+   * Unified, time-ordered feed of recent student/teacher activity. SuperAdmin only.
+   */
+  getActivities: (page = 1, size = 20) =>
+    apiClient
+      .get<ActivityFeedResponse>(`${BO}/activities`, { params: { page, size } })
+      .then((r) => r.data),
 };

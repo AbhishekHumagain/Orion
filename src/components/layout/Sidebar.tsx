@@ -10,10 +10,11 @@ import {
   ChevronDownIcon,
   EllipsisVerticalIcon,
   ChartBarSquareIcon,
+  ShieldCheckIcon,
 } from "@heroicons/react/24/outline";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store";
-import { ROUTES, APP_NAME } from "@/lib/constants";
+import { ROUTES, APP_NAME, ROLES } from "@/lib/constants";
 import { Avatar } from "@/components/ui/Avatar";
 
 // ─── Orion constellation logo ─────────────────────────────────────────────────
@@ -111,6 +112,17 @@ const NAVIGATION: NavTopItem[] = [
   },
 ];
 
+// Admin-only section — appended to the nav for SuperAdmins.
+const ADMIN_SECTION: NavSection = {
+  kind: "section", id: "admin", label: "Administration", icon: ShieldCheckIcon,
+  items: [
+    { kind: "leaf", label: "Dashboard",     path: ROUTES.ADMIN },
+    { kind: "leaf", label: "User Management", path: ROUTES.ADMIN_USERS },
+    { kind: "leaf", label: "Content",       path: ROUTES.ADMIN_CONTENT },
+    { kind: "leaf", label: "Feature Flags", path: ROUTES.ADMIN_FEATURES },
+  ],
+};
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function containsPath(items: (NavGroup | NavLeaf)[], pathname: string): boolean {
   return items.some((item) =>
@@ -126,7 +138,12 @@ export function Sidebar() {
   const user     = useAuthStore((s) => s.user);
   const fullName = user ? `${user.firstName} ${user.lastName}` : "";
 
-  const sections = NAVIGATION.filter((n): n is NavSection => n.kind === "section");
+  // SuperAdmins get the extra Administration section.
+  const navItems = user?.role === ROLES.SUPER_ADMIN
+    ? [...NAVIGATION, ADMIN_SECTION]
+    : NAVIGATION;
+
+  const sections = navItems.filter((n): n is NavSection => n.kind === "section");
 
   // Which section panels are expanded (chevron open/closed)
   const [openSections, setOpenSections] = useState<Set<string>>(
@@ -146,7 +163,7 @@ export function Sidebar() {
     let matchedSection: string | null = null;
     let matchedGroup:   string | null = null;
 
-    for (const nav of NAVIGATION) {
+    for (const nav of navItems) {
       if (nav.kind !== "section") continue;
       if (!containsPath(nav.items, location.pathname)) continue;
 
@@ -198,7 +215,7 @@ export function Sidebar() {
 
       {/* ── Navigation ───────────────────────────────────────────────────── */}
       <nav className="flex-1 overflow-y-auto py-2" aria-label="Main navigation">
-        {NAVIGATION.map((item) => {
+        {navItems.map((item) => {
 
           // ── Top-level direct link (e.g. Home → Dashboard) ────────────────
           if (item.kind === "toplink") {

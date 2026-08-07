@@ -66,7 +66,9 @@ export const QK = {
   uml:  { all: ["uml"], detail: (id: string) => ["uml", id] },
   wbs:  { all: ["wbs"], detail: (id: string) => ["wbs", id] },
   admin: {
-    stats:    ["admin", "stats"],
-    features: ["admin", "features"],
+    stats:      ["admin", "stats"],
+    activities: (page: number, size: number) => ["admin", "activities", page, size],
+    users:      ["admin", "users"],
+    features:   ["admin", "features"],
   },
 } as const;

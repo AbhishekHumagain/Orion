@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CheckCircleIcon, XCircleIcon } from "@heroicons/react/24/solid";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { cn } from "@/lib/utils";
-import type { PlaygroundLessonDetail, QuizAnswerResult, PlaygroundQuizQuestion } from "@/types";
+import type { PlaygroundLessonDetail, PlaygroundQuizQuestion } from "@/types";
 import { Markdown } from "../learn/Markdown";
 import { QuizQuestionFormModal } from "../editors/QuizQuestionFormModal";
 import { AddButton, ItemToolbar } from "../editors/fields";
@@ -15,7 +15,7 @@ interface Props {
   progress: LessonProgressApi;
 }
 
-/** Quiz step: multiple-choice questions checked one at a time, with explanations. */
+/** Quiz step: multiple-choice questions checked one at a time, with explanations. Answers are saved per user. */
 export function QuizStep({ lesson, canEdit, progress }: Props) {
   const questions = [...lesson.quizQuestions].sort((a, b) => a.orderIndex - b.orderIndex);
   const answers   = progress.get(lesson.id).quizAnswers;
@@ -30,20 +30,9 @@ export function QuizStep({ lesson, canEdit, progress }: Props) {
   const { mutate: answer }      = useAnswerQuiz();
   const { mutate: remove, isPending: isDeleting } = useDeleteQuizQuestion();
 
-  const { markQuizDone } = progress;
-  useEffect(() => { if (allDone) markQuizDone(lesson.id); }, [allDone, lesson.id, markQuizDone]);
-
   const choose = (q: PlaygroundQuizQuestion, selected: number) => {
     if (q.id in answers || pendingId) return;
-    // Teachers already have the answer key, so check locally (works for drafts too).
-    if (q.correctOptionIndex != null) {
-      const result: QuizAnswerResult = {
-        questionId: q.id, isCorrect: selected === q.correctOptionIndex,
-        correctOptionIndex: q.correctOptionIndex, explanation: q.explanation ?? "",
-      };
-      progress.recordQuizAnswer(lesson.id, selected, result);
-      return;
-    }
+    // The server checks the answer and saves it to the user's progress.
     setPendingId(q.id);
     answer({ questionId: q.id, selectedOptionIndex: selected }, {
       onSuccess: (r) => progress.recordQuizAnswer(lesson.id, selected, r),

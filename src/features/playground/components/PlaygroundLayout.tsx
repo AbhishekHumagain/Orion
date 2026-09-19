@@ -161,7 +161,7 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
   const stepParam        = params.get("step");
   const step: LessonStep = isStep(stepParam) ? stepParam : "Concept";
 
-  const progress = useLessonProgress();
+  const progress = useLessonProgress(category);
   const { data: lessons = [], isLoading: lessonsLoading } = useLessons(category, isTeacher);
   const { data: lesson, isLoading: lessonLoading, isError: lessonError } = useLesson(selectedLessonId, isTeacher);
 

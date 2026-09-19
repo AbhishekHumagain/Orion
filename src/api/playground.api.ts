@@ -16,6 +16,8 @@ import type {
   ChallengeRunResult,
   QuizAnswerResult,
   WalkthroughStep,
+  LessonStep,
+  LessonProgressResponse,
   CreateExampleRequest,
   UpdateExampleRequest,
   SaveExampleRequest,
@@ -62,6 +64,18 @@ export const playgroundApi = {
     apiClient
       .post<QuizAnswerResult>(`${PUB}/quiz/${questionId}/answer`, { selectedOptionIndex })
       .then((r) => r.data),
+
+  // ─── Progress (saved per user on the server) ────────────────────────────────
+  getProgress: (category: PlaygroundCategory) =>
+    apiClient
+      .get<LessonProgressResponse[]>(`${PUB}/progress`, { params: { category } })
+      .then((r) => r.data),
+
+  markStepVisited: (lessonId: string, step: LessonStep) =>
+    apiClient.post<void>(`${PUB}/progress/${lessonId}/steps/${step}`).then((r) => r.data),
+
+  resetQuiz: (lessonId: string) =>
+    apiClient.delete<void>(`${PUB}/progress/${lessonId}/quiz`).then((r) => r.data),
 
   // ─── Lessons — teacher view (includes drafts, solutions and quiz answers) ───
   getLessonsForEdit: (category: PlaygroundCategory) =>

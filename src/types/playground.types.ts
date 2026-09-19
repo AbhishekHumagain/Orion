@@ -238,6 +238,16 @@ export interface QuizAnswerResult {
   explanation:        string;
 }
 
+/** GET /api/playground/progress — the signed-in user's progress for one lesson. */
+export interface LessonProgressResponse {
+  lessonId:         string;
+  visitedSteps:     LessonStep[];
+  quizAnswers:      (QuizAnswerResult & { selected: number })[];
+  challengesPassed: string[];
+  quizDone:         boolean;
+  isComplete:       boolean;
+}
+
 export interface PlaygroundLessonDetail extends PlaygroundLesson {
   codeExamples:  PlaygroundCodeExample[];
   contentBlocks: ContentBlock[];

@@ -1,81 +1,111 @@
-import { useCallback, useEffect, useState } from "react";
-import { useAuthStore } from "@/store";
-import type { LessonStep, QuizAnswerResult } from "@/types";
+import { useCallback, useMemo } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
+import { playgroundApi } from "@/api";
+import type { LessonProgressResponse, LessonStep, PlaygroundCategory, QuizAnswerResult } from "@/types";
+import { apiErrorMessage } from "./usePlayground";
 
 /**
- * Per-student learning progress, kept in this browser's localStorage.
- * It only drives UI hints (ticks, "2 / 5 done"), so losing it is harmless.
+ * The signed-in user's learning progress, stored on the server so it follows them
+ * to any device. Quiz answers and passed challenges are saved by the server when
+ * they happen; this hook mirrors them into the cache right away so the UI doesn't wait.
  */
 export interface LessonProgress {
   visited:          LessonStep[];
   quizAnswers:      Record<string, QuizAnswerResult & { selected: number }>;
   challengesPassed: string[];
-  /** Set by the Quiz step once every question has been answered (or there are none). */
   quizDone:         boolean;
 }
 
-type ProgressMap = Record<string, LessonProgress>;
-
 const EMPTY: LessonProgress = { visited: [], quizAnswers: {}, challengesPassed: [], quizDone: false };
 
-function storageKey(userId: string | undefined) {
-  return `orion.playground.progress.${userId ?? "anonymous"}`;
+export const progressKey = (category: PlaygroundCategory) => ["playground", "progress", category] as const;
+
+type ProgressList = LessonProgressResponse[];
+
+/** Apply a change to one lesson's cached progress, creating the entry if needed. */
+function patch(list: ProgressList | undefined, lessonId: string, fn: (p: LessonProgressResponse) => LessonProgressResponse) {
+  const current = list ?? [];
+  const existing = current.find((p) => p.lessonId === lessonId) ?? {
+    lessonId, visitedSteps: [], quizAnswers: [], challengesPassed: [], quizDone: false, isComplete: false,
+  };
+  return [...current.filter((p) => p.lessonId !== lessonId), fn(existing)];
 }
 
-function read(key: string): ProgressMap {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as ProgressMap) : {};
-  } catch {
-    return {};
-  }
-}
+export function useLessonProgress(category: PlaygroundCategory) {
+  const qc  = useQueryClient();
+  const key = progressKey(category);
 
-export function useLessonProgress() {
-  const userId = useAuthStore((s) => s.user?.id);
-  const key    = storageKey(userId);
-  const [map, setMap] = useState<ProgressMap>(() => read(key));
+  const { data } = useQuery({
+    queryKey:  key,
+    queryFn:   () => playgroundApi.getProgress(category),
+    staleTime: 30 * 1000,
+  });
 
-  useEffect(() => { setMap(read(key)); }, [key]);
+  const byLesson = useMemo(() => new Map((data ?? []).map((p) => [p.lessonId, p])), [data]);
 
-  const update = useCallback((lessonId: string, fn: (p: LessonProgress) => LessonProgress) => {
-    setMap((prev) => {
-      const next = { ...prev, [lessonId]: fn(prev[lessonId] ?? EMPTY) };
-      try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* storage full / blocked */ }
-      return next;
-    });
-  }, [key]);
+  const refresh = useCallback(() => qc.invalidateQueries({ queryKey: key }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [qc, category]);
 
-  const get = useCallback((lessonId: string): LessonProgress => ({ ...EMPTY, ...map[lessonId] }), [map]);
+  const setCache = useCallback((lessonId: string, fn: (p: LessonProgressResponse) => LessonProgressResponse) =>
+    qc.setQueryData<ProgressList>(key, (list) => patch(list, lessonId, fn)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [qc, category]);
 
-  const markVisited = useCallback((lessonId: string, step: LessonStep) =>
-    update(lessonId, (p) => p.visited.includes(step) ? p : { ...p, visited: [...p.visited, step] }),
-  [update]);
+  const { mutate: sendVisited } = useMutation({
+    mutationFn: ({ lessonId, step }: { lessonId: string; step: LessonStep }) =>
+      playgroundApi.markStepVisited(lessonId, step),
+    onSettled: refresh,
+  });
 
-  const recordQuizAnswer = useCallback((lessonId: string, selected: number, result: QuizAnswerResult) =>
-    update(lessonId, (p) => ({ ...p, quizAnswers: { ...p.quizAnswers, [result.questionId]: { ...result, selected } } })),
-  [update]);
+  const { mutate: sendResetQuiz } = useMutation({
+    mutationFn: (lessonId: string) => playgroundApi.resetQuiz(lessonId),
+    onError:    (e) => toast.error(apiErrorMessage(e, "Could not reset the quiz.")),
+    onSettled:  refresh,
+  });
 
-  const resetQuiz = useCallback((lessonId: string) =>
-    update(lessonId, (p) => ({ ...p, quizAnswers: {}, quizDone: false })),
-  [update]);
+  const get = useCallback((lessonId: string): LessonProgress => {
+    const p = byLesson.get(lessonId);
+    if (!p) return EMPTY;
+    return {
+      visited:          p.visitedSteps,
+      quizAnswers:      Object.fromEntries(p.quizAnswers.map((a) => [a.questionId, a])),
+      challengesPassed: p.challengesPassed,
+      quizDone:         p.quizDone,
+    };
+  }, [byLesson]);
 
-  const markQuizDone = useCallback((lessonId: string) =>
-    update(lessonId, (p) => p.quizDone ? p : { ...p, quizDone: true }),
-  [update]);
+  const markVisited = useCallback((lessonId: string, step: LessonStep) => {
+    if (byLesson.get(lessonId)?.visitedSteps.includes(step)) return;
+    setCache(lessonId, (p) => ({ ...p, visitedSteps: [...p.visitedSteps, step] }));
+    sendVisited({ lessonId, step });
+  }, [byLesson, setCache, sendVisited]);
 
-  const recordChallengePassed = useCallback((lessonId: string, challengeId: string) =>
-    update(lessonId, (p) => p.challengesPassed.includes(challengeId)
-      ? p : { ...p, challengesPassed: [...p.challengesPassed, challengeId] }),
-  [update]);
+  /** The server already saved the answer (POST /quiz/{id}/answer); just reflect it and re-sync. */
+  const recordQuizAnswer = useCallback((lessonId: string, selected: number, result: QuizAnswerResult) => {
+    setCache(lessonId, (p) => ({
+      ...p,
+      quizAnswers: [...p.quizAnswers.filter((a) => a.questionId !== result.questionId), { ...result, selected }],
+    }));
+    refresh();
+  }, [setCache, refresh]);
 
-  /** A lesson is complete once every step was opened and the quiz finished. */
-  const isComplete = useCallback((lessonId: string) => {
-    const p = map[lessonId];
-    return !!p && p.visited.length >= 5 && !!p.quizDone;
-  }, [map]);
+  const resetQuiz = useCallback((lessonId: string) => {
+    setCache(lessonId, (p) => ({ ...p, quizAnswers: [], quizDone: false, isComplete: false }));
+    sendResetQuiz(lessonId);
+  }, [setCache, sendResetQuiz]);
 
-  return { get, markVisited, recordQuizAnswer, resetQuiz, markQuizDone, recordChallengePassed, isComplete };
+  /** The server records a pass when all tests succeed; mirror it and re-sync. */
+  const recordChallengePassed = useCallback((lessonId: string, challengeId: string) => {
+    setCache(lessonId, (p) => p.challengesPassed.includes(challengeId)
+      ? p : { ...p, challengesPassed: [...p.challengesPassed, challengeId] });
+    refresh();
+  }, [setCache, refresh]);
+
+  const isComplete = useCallback((lessonId: string) => !!byLesson.get(lessonId)?.isComplete, [byLesson]);
+
+  return { get, markVisited, recordQuizAnswer, resetQuiz, recordChallengePassed, isComplete };
 }
 
 export type LessonProgressApi = ReturnType<typeof useLessonProgress>;

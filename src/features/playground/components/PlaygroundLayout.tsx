@@ -1,23 +1,23 @@
-import { useState, useEffect, useCallback } from "react";
-import Editor from "@monaco-editor/react";
-import { Badge } from "@/components/ui/Badge";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import {
+  CheckIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, EyeIcon, EyeSlashIcon,
+  PencilSquareIcon, PlusIcon, TrashIcon,
+} from "@heroicons/react/24/outline";
 import { Spinner } from "@/components/ui/Spinner";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store";
+import { LESSON_STEPS, type LessonStep, type PlaygroundCategory, type PlaygroundLesson } from "@/types";
 import {
-  useLessons,
-  useLesson,
-  useExecuteCode,
-  useSaveExample,
-  useCreateLesson,
-  useCreateExample,
-  useDeleteExample,
+  useCreateLesson, useDeleteLesson, useLesson, useLessons, usePublishLesson, useUpdateLesson,
 } from "../hooks/usePlayground";
+import { useLessonProgress, type LessonProgressApi } from "../hooks/useLessonProgress";
 import { LessonFormModal } from "./LessonFormModal";
-import { ExampleFormModal } from "./ExampleFormModal";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
-import type { PlaygroundCategory, PlaygroundLesson, PlaygroundCodeExample } from "@/types";
-import type { BadgeVariant } from "@/components/ui/Badge";
+import { BlocksStep } from "./steps/BlocksStep";
+import { WalkthroughStep } from "./steps/WalkthroughStep";
+import { TryItStep } from "./steps/TryItStep";
+import { QuizStep } from "./steps/QuizStep";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -27,213 +27,124 @@ interface PlaygroundLayoutProps {
   description: string;
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+const CATEGORY_LABEL: Record<PlaygroundCategory, string> = {
+  OOP: "OOP", SOLID: "SOLID", DesignPatterns: "Design Patterns",
+};
 
-function difficultyBadge(d = ""): BadgeVariant {
-  const v = d.toLowerCase();
-  if (v === "beginner" || v === "easy")       return "success";
-  if (v === "intermediate" || v === "medium") return "warning";
-  if (v === "advanced" || v === "hard")       return "error";
-  return "default";
-}
+const difficultyStyle = (d: string) =>
+  d === "Advanced" ? "bg-red-100 text-error"
+  : d === "Intermediate" ? "bg-amber-100 text-warning"
+  : "bg-green-100 text-success";
 
-function useDebounce<T>(value: T, delay: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(t);
-  }, [value, delay]);
-  return debounced;
-}
+const isStep = (s: string | null): s is LessonStep => LESSON_STEPS.some((x) => x.key === s);
 
-// ─── Lesson Sidebar ───────────────────────────────────────────────────────────
+// ─── Lesson sidebar ───────────────────────────────────────────────────────────
 
 function LessonSidebar({
-  lessons, selectedId, onSelect, loading, isTeacher, onAddLesson,
+  lessons, selectedId, onSelect, loading, canEdit, onAddLesson, progress,
 }: {
-  lessons:    PlaygroundLesson[];
-  selectedId: string | null;
-  onSelect:   (id: string) => void;
-  loading:    boolean;
-  isTeacher:  boolean;
-  onAddLesson:() => void;
+  lessons:     PlaygroundLesson[];
+  selectedId:  string | null;
+  onSelect:    (id: string) => void;
+  loading:     boolean;
+  canEdit:     boolean;
+  onAddLesson: () => void;
+  progress:    LessonProgressApi;
 }) {
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-10">
-        <Spinner size="md" className="text-primary-500" />
-      </div>
-    );
-  }
+  const done = lessons.filter((l) => progress.isComplete(l.id)).length;
 
   return (
-    <div className="flex flex-col h-full">
-      <ul className="flex-1 space-y-0.5 overflow-y-auto">
-        {lessons.length === 0 && (
-          <li className="px-3 py-4 text-sm text-slate-400">No lessons yet.</li>
-        )}
-        {lessons.map((lesson, i) => (
-          <li key={lesson.id}>
-            <button
-              onClick={() => onSelect(lesson.id)}
-              className={cn(
-                "w-full text-left px-3 py-2.5 rounded-lg transition-all duration-150",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400",
-                selectedId === lesson.id
-                  ? "bg-primary-600 text-white shadow-sm"
-                  : "hover:bg-slate-100 text-slate-700"
-              )}
-            >
-              <div className="flex items-center gap-2">
-                <span className={cn(
-                  "flex-shrink-0 w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center",
-                  selectedId === lesson.id ? "bg-white/20 text-white" : "bg-slate-200 text-slate-500"
-                )}>
-                  {i + 1}
-                </span>
-                <span className="text-sm font-medium leading-snug truncate">{lesson.title}</span>
-              </div>
-            </button>
-          </li>
-        ))}
-      </ul>
+    <aside className="lg:w-60 flex-none bg-white rounded-xl border border-surface-border p-3 lg:sticky lg:top-4 self-start">
+      <div className="flex items-center justify-between px-1 pb-2 text-[10.5px] font-bold uppercase tracking-widest text-slate-400">
+        <span>Lessons</span>
+        <span>{done} / {lessons.length} done</span>
+      </div>
+      <div className="mx-1 mb-3 h-1.5 rounded-full bg-surface-subtle overflow-hidden">
+        <div className="h-full bg-primary-600 transition-all" style={{ width: `${lessons.length ? (done / lessons.length) * 100 : 0}%` }} />
+      </div>
 
-      {isTeacher && (
-        <div className="pt-2 mt-2 border-t border-slate-100">
-          <button
-            onClick={onAddLesson}
-            className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
-          >
-            <svg className="w-3.5 h-3.5" viewBox="0 0 16 16" fill="currentColor">
-              <path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/>
-            </svg>
-            Add Lesson
-          </button>
-        </div>
+      {loading ? (
+        <div className="flex justify-center py-8"><Spinner size="md" className="text-primary-500" /></div>
+      ) : (
+        <ul className="space-y-0.5">
+          {lessons.length === 0 && <li className="px-2 py-4 text-sm text-slate-400">No lessons yet.</li>}
+          {lessons.map((lesson, i) => {
+            const selected = lesson.id === selectedId;
+            const complete = progress.isComplete(lesson.id);
+            return (
+              <li key={lesson.id}>
+                <button
+                  onClick={() => onSelect(lesson.id)}
+                  className={cn(
+                    "w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400",
+                    selected ? "bg-primary-700 text-white" : "hover:bg-surface-muted text-slate-700",
+                  )}
+                >
+                  <span className={cn(
+                    "flex-none w-5 h-5 rounded-full grid place-items-center text-[10px] font-bold",
+                    selected ? "bg-white/20 text-white" : complete ? "bg-success text-white" : "bg-surface-subtle text-slate-500",
+                  )}>
+                    {complete && !selected ? <CheckIcon className="w-3 h-3" strokeWidth={3} /> : i + 1}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-semibold leading-snug truncate">{lesson.title}</span>
+                    <span className="block text-[10.5px] opacity-70">
+                      {lesson.estimatedMinutes} min · {lesson.difficulty}
+                      {canEdit && !lesson.isPublished && <span className="ml-1 font-bold text-amber-500">· Draft</span>}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       )}
-    </div>
+
+      {canEdit && (
+        <button onClick={onAddLesson}
+                className="mt-2 w-full flex items-center gap-2 px-2.5 py-2 rounded-lg border-t border-surface-subtle text-xs font-bold text-primary-700 hover:bg-primary-50">
+          <PlusIcon className="w-3.5 h-3.5" /> Add lesson
+        </button>
+      )}
+    </aside>
   );
 }
 
-// ─── Example Tabs ─────────────────────────────────────────────────────────────
+// ─── Stepper ──────────────────────────────────────────────────────────────────
 
-function ExampleTabs({
-  examples, activeIndex, onSelect, isTeacher, onAddExample, onDeleteExample,
-}: {
-  examples:         PlaygroundCodeExample[];
-  activeIndex:      number;
-  onSelect:         (i: number) => void;
-  isTeacher:        boolean;
-  onAddExample:     () => void;
-  onDeleteExample:  (exampleId: string, title: string) => void;
+function Stepper({ current, visited, onSelect }: {
+  current: LessonStep; visited: LessonStep[]; onSelect: (s: LessonStep) => void;
 }) {
   return (
-    <div className="flex items-center border-b border-slate-700 bg-slate-800 px-2 pt-1 gap-1 min-h-[36px]">
-      {examples.map((ex, i) => (
-        <div key={ex.id} className="group relative flex items-center">
+    <nav className="grid grid-cols-5 gap-1 rounded-xl border border-surface-border bg-white p-1" aria-label="Lesson steps">
+      {LESSON_STEPS.map((s, i) => {
+        const active = s.key === current;
+        const seen   = visited.includes(s.key) && !active;
+        return (
           <button
-            onClick={() => onSelect(i)}
+            key={s.key}
+            onClick={() => onSelect(s.key)}
+            aria-current={active ? "step" : undefined}
             className={cn(
-              "px-3 py-1.5 text-xs font-medium rounded-t border-b-2 transition-colors",
-              isTeacher ? "pr-5" : "",
-              i === activeIndex
-                ? "border-primary-400 text-primary-300 bg-slate-700"
-                : "border-transparent text-slate-400 hover:text-slate-200"
+              "flex items-center gap-2 rounded-lg px-2.5 py-2 text-left transition-colors min-w-0",
+              active ? "bg-primary-800 text-white" : "text-slate-600 hover:bg-surface-muted",
             )}
           >
-            {ex.title || `Example ${i + 1}`}
+            <span className={cn(
+              "flex-none w-6 h-6 rounded-full grid place-items-center text-[11px] font-bold border-[1.5px]",
+              active ? "border-white/50" : seen ? "bg-success border-success text-white" : "border-surface-border",
+            )}>
+              {seen ? <CheckIcon className="w-3.5 h-3.5" strokeWidth={3} /> : i + 1}
+            </span>
+            <span className="min-w-0 hidden sm:block">
+              <span className="block text-[12.5px] font-bold truncate">{s.label}</span>
+              <span className="block text-[10.5px] opacity-70 truncate">{s.hint}</span>
+            </span>
           </button>
-
-          {/* Delete × — teacher only, revealed on group hover */}
-          {isTeacher && (
-            <button
-              onClick={(e) => { e.stopPropagation(); onDeleteExample(ex.id, ex.title || `Example ${i + 1}`); }}
-              title="Delete example"
-              className={cn(
-                "absolute right-0.5 top-1/2 -translate-y-1/2",
-                "w-4 h-4 flex items-center justify-center rounded",
-                "text-slate-500 hover:text-red-400 hover:bg-slate-600",
-                "opacity-0 group-hover:opacity-100 transition-opacity",
-                "text-[10px] leading-none font-bold"
-              )}
-            >
-              ×
-            </button>
-          )}
-        </div>
-      ))}
-
-      {isTeacher && (
-        <button
-          onClick={onAddExample}
-          title="Add example"
-          className="ml-1 w-5 h-5 flex items-center justify-center rounded text-slate-400 hover:text-primary-300 hover:bg-slate-700 transition-colors flex-shrink-0"
-        >
-          <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/>
-          </svg>
-        </button>
-      )}
-    </div>
-  );
-}
-
-// ─── Output Panel ─────────────────────────────────────────────────────────────
-
-function OutputPanel({
-  output, error, exitCode, isRunning, hasRun, onClear,
-}: {
-  output:    string;
-  error:     string | null;
-  exitCode:  number | null;
-  isRunning: boolean;
-  hasRun:    boolean;
-  onClear:   () => void;
-}) {
-  if (isRunning) {
-    return (
-      <div className="flex items-center gap-2 px-4 py-4 text-sm text-slate-400">
-        <Spinner size="sm" className="text-primary-400" />
-        <span>Executing…</span>
-      </div>
-    );
-  }
-  if (!hasRun) {
-    return (
-      <p className="px-4 py-4 text-sm text-slate-500 italic">
-        Press <kbd className="px-1.5 py-0.5 text-xs bg-slate-700 text-slate-300 rounded border border-slate-600">▶ Run</kbd> to execute the code.
-      </p>
-    );
-  }
-
-  const success = !error && (exitCode === null || exitCode === 0);
-  return (
-    <div>
-      <div className="flex items-center justify-between px-4 py-1.5 bg-slate-800 border-b border-slate-700 text-xs">
-        <div className="flex items-center gap-3">
-          <span className={cn("font-semibold", success ? "text-green-400" : "text-red-400")}>
-            {success ? "● Completed" : "● Error"}
-          </span>
-          {exitCode !== null && <span className="text-slate-500">exit {exitCode}</span>}
-        </div>
-        <button onClick={onClear} className="text-slate-500 hover:text-slate-300 transition-colors">
-          Clear
-        </button>
-      </div>
-      {output && (
-        <pre className="px-4 py-3 text-sm font-mono text-green-300 whitespace-pre-wrap break-words max-h-44 overflow-auto">
-          {output}
-        </pre>
-      )}
-      {error && (
-        <pre className="px-4 py-3 text-sm font-mono text-red-400 whitespace-pre-wrap break-words max-h-40 overflow-auto bg-red-950/30">
-          {error}
-        </pre>
-      )}
-      {!output && !error && (
-        <p className="px-4 py-3 text-sm text-slate-500 italic">No output produced.</p>
-      )}
-    </div>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -242,421 +153,212 @@ function OutputPanel({
 export function PlaygroundLayout({ category, title, description }: PlaygroundLayoutProps) {
   const user      = useAuthStore((s) => s.user);
   const isTeacher = user?.role === "Teacher" || user?.role === "SuperAdmin";
+  const [previewAsStudent, setPreviewAsStudent] = useState(false);
+  const canEdit = isTeacher && !previewAsStudent;
 
-  const { data: lessons = [], isLoading: lessonsLoading } = useLessons(category);
+  const [params, setParams] = useSearchParams();
+  const selectedLessonId = params.get("lesson");
+  const stepParam        = params.get("step");
+  const step: LessonStep = isStep(stepParam) ? stepParam : "Concept";
 
-  const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
-  const [activeExampleIdx, setActiveExampleIdx] = useState(0);
-  const [code, setCode]                         = useState("");
-  const [savedCode, setSavedCode]               = useState("");
-  const [hasRun, setHasRun]                     = useState(false);
-  const [autoRun, setAutoRun]                   = useState(false);
-  const [output, setOutput] = useState({
-    output: "", error: null as string | null, exitCode: null as number | null,
-  });
+  const progress = useLessonProgress();
+  const { data: lessons = [], isLoading: lessonsLoading } = useLessons(category, isTeacher);
+  const { data: lesson, isLoading: lessonLoading, isError: lessonError } = useLesson(selectedLessonId, isTeacher);
 
-  // Modals
-  const [lessonModalOpen, setLessonModalOpen]   = useState(false);
-  const [exampleModalOpen, setExampleModalOpen] = useState(false);
+  const [lessonModal, setLessonModal]     = useState<"create" | "edit" | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const { mutate: createLesson, isPending: isCreating } = useCreateLesson();
+  const { mutate: updateLesson, isPending: isUpdating } = useUpdateLesson();
+  const { mutate: deleteLesson, isPending: isDeleting } = useDeleteLesson();
+  const { mutate: publishLesson, isPending: isPublishing } = usePublishLesson();
 
-  const { data: lessonDetail, isLoading: lessonLoading, isError: lessonError } =
-    useLesson(selectedLessonId);
-
-  const { mutate: executeCode, isPending: isRunning } = useExecuteCode();
-  const { mutate: saveExample,  isPending: isSaving  } = useSaveExample(selectedLessonId ?? "");
-  const { mutate: createLesson }  = useCreateLesson(category);
-  const { mutate: createExample } = useCreateExample(selectedLessonId ?? "");
-  const { mutate: deleteExample, isPending: isDeleting } = useDeleteExample(selectedLessonId ?? "");
-
-  // Confirm-delete state
-  const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
-
-  const handleDeleteExample = (exampleId: string, title: string) => {
-    setPendingDelete({ id: exampleId, title });
+  const navigate = (lessonId: string | null, nextStep: LessonStep = "Concept") => {
+    const next = new URLSearchParams(params);
+    if (lessonId) next.set("lesson", lessonId); else next.delete("lesson");
+    next.set("step", nextStep);
+    setParams(next, { replace: true });
   };
 
-  // Normalise field name: API may return "codeExamples" or "examples"
-  const examples: PlaygroundCodeExample[] =
-    lessonDetail?.codeExamples ?? lessonDetail?.examples ?? [];
-  const activeExample = examples[activeExampleIdx];
-  const editorLang    = activeExample?.language?.toLowerCase() === "csharp"
-    ? "csharp"
-    : activeExample?.language?.toLowerCase() ?? "python";
-
-  // Track unsaved changes (teacher only)
-  const isDirty = isTeacher && code !== savedCode;
-
-  // Auto-select first lesson when list loads
+  // Auto-select the first lesson (or recover from a deleted / unknown one).
   useEffect(() => {
-    if (lessons.length > 0 && !selectedLessonId) {
-      setSelectedLessonId(lessons[0].id);
-    }
-  }, [lessons, selectedLessonId]);
-
-  // Load code when lesson detail arrives (lesson changed)
-  useEffect(() => {
-    const exs = lessonDetail?.codeExamples ?? lessonDetail?.examples ?? [];
-    if (exs.length) {
-      setActiveExampleIdx(0);
-      const c = exs[0].code ?? "";
-      setCode(c);
-      setSavedCode(c);
-      resetOutput();
+    if (lessonsLoading || lessons.length === 0) return;
+    if (!selectedLessonId || !lessons.some((l) => l.id === selectedLessonId)) {
+      navigate(lessons[0].id, step);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lessonDetail?.id]);
+  }, [lessons, lessonsLoading, selectedLessonId]);
 
-  // Load code when example tab changes
+  const { markVisited } = progress;
   useEffect(() => {
-    const exs = lessonDetail?.codeExamples ?? lessonDetail?.examples ?? [];
-    const ex  = exs[activeExampleIdx];
-    if (ex) {
-      const c = ex.code ?? "";
-      setCode(c);
-      setSavedCode(c);
-      resetOutput();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeExampleIdx]);
+    if (selectedLessonId && !isTeacher) markVisited(selectedLessonId, step);
+  }, [selectedLessonId, step, isTeacher, markVisited]);
 
-  function resetOutput() {
-    setHasRun(false);
-    setOutput({ output: "", error: null, exitCode: null });
-  }
-
-  const runCode = useCallback((currentCode: string) => {
-    if (!currentCode.trim()) return;
-    setHasRun(true);
-    executeCode(
-      {
-        code:     currentCode,
-        language: (activeExample?.language ?? "python") as "python" | "java" | "javascript" | "csharp",
-      },
-      {
-        onSuccess: (res) => setOutput({
-          output:   res.output   ?? "",
-          error:    res.error    ?? null,
-          exitCode: res.exitCode ?? null,
-        }),
-        onError: () => setOutput({
-          output: "", error: "Execution failed. Please check your code.", exitCode: 1,
-        }),
-      }
-    );
-  }, [executeCode, activeExample?.language]);
-
-  // Debounced auto-run
-  const debouncedCode = useDebounce(code, 2000);
-  useEffect(() => {
-    if (autoRun && debouncedCode) runCode(debouncedCode);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedCode]);
-
-  /**
-   * Teacher save — PATCH /api-bo/playground/examples/{id}/save
-   * Send only { code }. The backend executes it, captures stdout,
-   * and stores it as ExpectedOutput for students.
-   * Returns { code, expectedOutput } — we update the output panel with the captured result.
-   */
-  const handleSave = () => {
-    if (!activeExample?.id || !isDirty) return;
-    saveExample(
-      { exampleId: activeExample.id, body: { code } },
-      {
-        onSuccess: (res) => {
-          setSavedCode(code);
-          // Show the output the backend captured during save
-          const captured = res.expectedOutput ?? res.output ?? "";
-          if (captured) {
-            setHasRun(true);
-            setOutput({ output: captured, error: null, exitCode: 0 });
-          }
-        },
-      }
-    );
-  };
-
-  const handleSelectLesson = (id: string) => {
-    if (id === selectedLessonId) return;
-    setSelectedLessonId(id);
-    setActiveExampleIdx(0);
-    resetOutput();
-  };
-
-  // ── Render ─────────────────────────────────────────────────────────────────
+  const lessonIndex = lessons.findIndex((l) => l.id === selectedLessonId);
+  const stepIndex   = LESSON_STEPS.findIndex((s) => s.key === step);
+  const prevStep    = LESSON_STEPS[stepIndex - 1];
+  const nextStep    = LESSON_STEPS[stepIndex + 1];
+  const nextLesson  = lessons[lessonIndex + 1];
+  const nextOrder   = lessons.reduce((m, l) => Math.max(m, l.orderIndex), 0) + 1;
 
   return (
-    <div className="flex flex-col gap-4" style={{ height: "calc(100vh - 112px)" }}>
-
+    <div className="space-y-4">
       {/* Page header */}
-      <div className="flex-shrink-0 flex items-start justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">{title}</h1>
           <p className="text-sm text-slate-500 mt-0.5">{description}</p>
         </div>
-        <div className="flex items-center gap-2">
-          {isTeacher ? (
-            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-semibold border border-amber-200">
-              <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor">
-                <path d="M12.854.146a.5.5 0 0 0-.707 0L10.5 1.793 14.207 5.5l1.647-1.646a.5.5 0 0 0 0-.708zm.646 6.061L9.793 2.5 3.293 9H3.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.207zm-7.468 7.468A.5.5 0 0 1 6 13.5V13h-.5a.5.5 0 0 1-.5-.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.5-.5V10h-.5a.499.499 0 0 1-.175-.032l-.179.178a.5.5 0 0 0-.11.168l-2 5a.5.5 0 0 0 .65.65l5-2a.5.5 0 0 0 .168-.11z"/>
-              </svg>
-              Teacher Mode
+        {isTeacher ? (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setPreviewAsStudent((v) => !v)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-surface-border bg-white text-xs font-semibold text-slate-600 hover:bg-surface-muted"
+            >
+              {previewAsStudent ? <EyeSlashIcon className="w-3.5 h-3.5" /> : <EyeIcon className="w-3.5 h-3.5" />}
+              {previewAsStudent ? "Exit student preview" : "Preview as student"}
+            </button>
+            <span className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border",
+              canEdit ? "bg-amber-100 text-amber-700 border-amber-200" : "bg-blue-50 text-blue-600 border-blue-100",
+            )}>
+              <PencilSquareIcon className="w-3.5 h-3.5" /> {canEdit ? "Teacher Mode" : "Student view"}
             </span>
-          ) : (
-            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-semibold border border-blue-100">
-              <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor">
-                <path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2m3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2"/>
-              </svg>
-              Student Mode
-            </span>
-          )}
-        </div>
+          </div>
+        ) : (
+          <span className="px-3 py-1.5 rounded-full bg-blue-50 text-blue-600 text-xs font-semibold border border-blue-100">
+            Student Mode
+          </span>
+        )}
       </div>
 
-      {/* Main IDE */}
-      <div className="flex gap-4 flex-1 min-h-0">
+      <div className="flex flex-col lg:flex-row gap-4 items-start">
+        <LessonSidebar
+          lessons={lessons}
+          selectedId={selectedLessonId}
+          onSelect={(id) => id !== selectedLessonId && navigate(id)}
+          loading={lessonsLoading}
+          canEdit={canEdit}
+          onAddLesson={() => setLessonModal("create")}
+          progress={progress}
+        />
 
-        {/* ── Lesson list ────────────────────────────────────────────────── */}
-        <div className="w-56 flex-shrink-0 flex flex-col bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Lessons</p>
-            <span className="text-xs text-slate-300">{lessons.length}</span>
-          </div>
-          <div className="flex-1 p-2 min-h-0 overflow-hidden flex flex-col">
-            <LessonSidebar
-              lessons={lessons}
-              selectedId={selectedLessonId}
-              onSelect={handleSelectLesson}
-              loading={lessonsLoading}
-              isTeacher={isTeacher}
-              onAddLesson={() => setLessonModalOpen(true)}
-            />
-          </div>
-        </div>
-
-        {/* ── IDE panel ──────────────────────────────────────────────────── */}
-        <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
+        <main className="flex-1 min-w-0 space-y-4 w-full">
           {lessonLoading && selectedLessonId ? (
-            <div className="flex items-center justify-center flex-1">
-              <Spinner size="lg" className="text-primary-400" />
-            </div>
+            <div className="flex justify-center py-24"><Spinner size="lg" className="text-primary-500" /></div>
           ) : lessonError ? (
-            <div className="flex items-center justify-center flex-1">
-              <p className="text-sm text-red-400">Failed to load lesson.</p>
-            </div>
-          ) : lessonDetail ? (
+            <p className="py-24 text-center text-sm text-red-500">Failed to load lesson.</p>
+          ) : !lesson ? (
+            <p className="py-24 text-center text-sm text-slate-400">
+              {lessonsLoading ? "" : lessons.length ? "Select a lesson to start." : canEdit ? "Add the first lesson to get started." : "No lessons have been published yet."}
+            </p>
+          ) : (
             <>
-              {/* Top bar */}
-              <div className="flex-shrink-0 flex items-center justify-between gap-3 px-4 py-2.5 bg-slate-800 border-b border-slate-700">
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="text-sm font-semibold text-white truncate">
-                    {lessonDetail.title}
-                  </span>
-                  {lessonDetail.difficulty && (
-                    <Badge variant={difficultyBadge(lessonDetail.difficulty)} size="sm">
-                      {lessonDetail.difficulty}
-                    </Badge>
-                  )}
-                  <Badge variant="info" size="sm">
-                    {editorLang.charAt(0).toUpperCase() + editorLang.slice(1)}
-                  </Badge>
-                  {isDirty && (
-                    <span className="text-xs text-amber-400 font-medium flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                      Unsaved changes
-                    </span>
-                  )}
+              {/* Lesson header */}
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[10.5px] font-black uppercase tracking-widest text-primary-700">
+                    {CATEGORY_LABEL[category]} · Lesson {lessonIndex + 1} of {lessons.length}
+                  </p>
+                  <h2 className="mt-1 text-xl font-black text-slate-900">{lesson.title}</h2>
+                  <p className="text-sm text-slate-500">{lesson.description}</p>
                 </div>
-
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  {!isTeacher && (
-                    <span className="text-xs text-slate-500 italic">Local edits only</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={cn("px-2.5 py-1 rounded-full text-[11px] font-bold", difficultyStyle(lesson.difficulty))}>
+                    ● {lesson.difficulty}
+                  </span>
+                  <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-100 text-primary-800 text-[11px] font-bold">
+                    <ClockIcon className="w-3.5 h-3.5" /> {lesson.estimatedMinutes} min
+                  </span>
+                  {canEdit && (
+                    <>
+                      <button
+                        onClick={() => publishLesson({ id: lesson.id, isPublished: !lesson.isPublished })}
+                        disabled={isPublishing}
+                        className={cn(
+                          "px-2.5 py-1 rounded-full text-[11px] font-bold border",
+                          lesson.isPublished ? "bg-green-50 text-success border-green-200" : "bg-amber-50 text-amber-700 border-amber-200",
+                        )}
+                        title={lesson.isPublished ? "Visible to students — click to hide" : "Hidden from students — click to publish"}
+                      >
+                        {lesson.isPublished ? "Published" : "Draft — publish"}
+                      </button>
+                      <button onClick={() => setLessonModal("edit")} title="Edit lesson" aria-label="Edit lesson"
+                              className="p-1.5 rounded-md text-slate-500 hover:bg-white hover:text-slate-900">
+                        <PencilSquareIcon className="w-4 h-4" />
+                      </button>
+                      <button onClick={() => setConfirmDelete(true)} title="Delete lesson" aria-label="Delete lesson"
+                              className="p-1.5 rounded-md text-slate-500 hover:bg-white hover:text-red-500">
+                        <TrashIcon className="w-4 h-4" />
+                      </button>
+                    </>
                   )}
-
-                  {/* Auto-run toggle */}
-                  <button
-                    onClick={() => setAutoRun((v) => !v)}
-                    className={cn(
-                      "flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors border",
-                      autoRun
-                        ? "bg-green-700 border-green-600 text-white"
-                        : "bg-slate-700 border-slate-600 text-slate-300 hover:bg-slate-600"
-                    )}
-                  >
-                    <span className={cn("w-1.5 h-1.5 rounded-full", autoRun ? "bg-white animate-pulse" : "bg-slate-500")} />
-                    {autoRun ? "Auto-run ON" : "Auto-run"}
-                  </button>
-
-                  {/* Save button — teacher only */}
-                  {isTeacher && (
-                    <button
-                      onClick={handleSave}
-                      disabled={isSaving || !isDirty}
-                      title={isDirty ? "Save code — backend will auto-run and capture output" : "No unsaved changes"}
-                      className={cn(
-                        "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors border",
-                        isDirty
-                          ? "bg-amber-500 hover:bg-amber-400 border-amber-400 text-white"
-                          : "bg-slate-700 border-slate-600 text-slate-400 cursor-not-allowed"
-                      )}
-                    >
-                      {isSaving ? (
-                        <><Spinner size="xs" className="text-white" /> Saving…</>
-                      ) : (
-                        <>
-                          <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor">
-                            <path d="M2 1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H9.5a1 1 0 0 0-1 1v7.293l2.646-2.647a.5.5 0 0 1 .708.708l-3.5 3.5a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L7.5 9.293V2a2 2 0 0 1 2-2H14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h2.5a.5.5 0 0 1 0 1z"/>
-                          </svg>
-                          Save to DB
-                        </>
-                      )}
-                    </button>
-                  )}
-
-                  {/* Run button */}
-                  <button
-                    onClick={() => runCode(code)}
-                    disabled={isRunning}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-primary-600 hover:bg-primary-500 text-white disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-                  >
-                    {isRunning ? (
-                      <><Spinner size="xs" className="text-white" /> Running…</>
-                    ) : (
-                      <>
-                        <svg className="w-3 h-3" viewBox="0 0 12 12" fill="currentColor">
-                          <path d="M2.5 2.5a.5.5 0 0 1 .757-.429l7 4a.5.5 0 0 1 0 .858l-7 4A.5.5 0 0 1 2.5 10.5v-8Z"/>
-                        </svg>
-                        Run
-                      </>
-                    )}
-                  </button>
                 </div>
               </div>
 
-              {/* Description callout */}
-              {activeExample?.description && (
-                <div className="flex-shrink-0 px-4 py-2 bg-slate-800/60 border-b border-slate-700 text-xs text-slate-300">
-                  {activeExample.description}
-                </div>
-              )}
-
-              {/* Example tabs */}
-              <ExampleTabs
-                examples={examples}
-                activeIndex={activeExampleIdx}
-                onSelect={setActiveExampleIdx}
-                isTeacher={isTeacher}
-                onAddExample={() => setExampleModalOpen(true)}
-                onDeleteExample={handleDeleteExample}
+              <Stepper
+                current={step}
+                visited={isTeacher ? [] : progress.get(lesson.id).visited}
+                onSelect={(s) => navigate(lesson.id, s)}
               />
 
-              {/* Monaco Editor */}
-              <div className="flex-1 min-h-0">
-                <Editor
-                  height="100%"
-                  language={editorLang}
-                  value={code}
-                  theme="vs-dark"
-                  onChange={(val) => setCode(val ?? "")}
-                  options={{
-                    readOnly:             false,
-                    minimap:              { enabled: false },
-                    fontSize:             14,
-                    lineHeight:           22,
-                    scrollBeyondLastLine: false,
-                    wordWrap:             "on",
-                    padding:              { top: 16, bottom: 16 },
-                    renderLineHighlight:  "line",
-                    fontFamily:           "'JetBrains Mono', 'Fira Code', Menlo, monospace",
-                    fontLigatures:        true,
-                    cursorBlinking:       "smooth",
-                    smoothScrolling:      true,
-                    tabSize:              4,
-                    insertSpaces:         true,
-                    automaticLayout:      true,
-                  }}
-                />
-              </div>
+              {(step === "Concept" || step === "Visualize") && <BlocksStep lesson={lesson} step={step} canEdit={canEdit} />}
+              {step === "Walkthrough" && <WalkthroughStep lesson={lesson} canEdit={canEdit} />}
+              {step === "TryIt"       && <TryItStep lesson={lesson} canEdit={canEdit} progress={progress} />}
+              {step === "Quiz"        && <QuizStep lesson={lesson} canEdit={canEdit} progress={progress} />}
 
-              {/* Output */}
-              <div className="flex-shrink-0 border-t border-slate-700 bg-slate-900" style={{ maxHeight: "220px", overflowY: "auto" }}>
-                <div className="flex items-center justify-between px-4 py-1.5 border-b border-slate-700 bg-slate-800/80">
-                  <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Output</span>
-                  {isTeacher && isDirty && (
-                    <span className="text-xs text-amber-400 italic">
-                      Save will auto-run &amp; capture output
-                    </span>
-                  )}
-                </div>
-                <OutputPanel
-                  output={output.output}
-                  error={output.error}
-                  exitCode={output.exitCode}
-                  isRunning={isRunning}
-                  hasRun={hasRun}
-                  onClear={resetOutput}
-                />
+              {/* Step navigation */}
+              <div className="flex items-center justify-between gap-3 pt-2 border-t border-surface-border">
+                {prevStep ? (
+                  <button onClick={() => navigate(lesson.id, prevStep.key)}
+                          className="flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-900">
+                    <ChevronLeftIcon className="w-4 h-4" /> {prevStep.label}
+                  </button>
+                ) : <span />}
+                {nextStep ? (
+                  <button onClick={() => navigate(lesson.id, nextStep.key)}
+                          className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary-800 text-white text-sm font-bold hover:bg-primary-900">
+                    Continue to {nextStep.label} <ChevronRightIcon className="w-4 h-4" />
+                  </button>
+                ) : nextLesson ? (
+                  <button onClick={() => navigate(nextLesson.id)}
+                          className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary-800 text-white text-sm font-bold hover:bg-primary-900">
+                    Next lesson: {nextLesson.title} <ChevronRightIcon className="w-4 h-4" />
+                  </button>
+                ) : <span className="text-sm text-slate-400">You've reached the end of {CATEGORY_LABEL[category]}.</span>}
               </div>
-
-              {/* Expected output (student view) */}
-              {!isTeacher && activeExample?.expectedOutput && (
-                <details className="flex-shrink-0 border-t border-slate-700 bg-slate-800/40">
-                  <summary className="px-4 py-1.5 text-xs text-slate-400 cursor-pointer hover:text-slate-200 select-none">
-                    Expected output
-                  </summary>
-                  <pre className="px-4 pb-3 text-xs font-mono text-slate-400 whitespace-pre-wrap">
-                    {activeExample.expectedOutput}
-                  </pre>
-                </details>
-              )}
             </>
-          ) : (
-            <div className="flex items-center justify-center flex-1">
-              <p className="text-sm text-slate-500">Select a lesson to start coding.</p>
-            </div>
           )}
-        </div>
+        </main>
       </div>
 
-      {/* ── Modals ─────────────────────────────────────────────────────────── */}
+      {/* ── Lesson modals ── */}
       <LessonFormModal
-        open={lessonModalOpen}
-        category={category}
-        onClose={() => setLessonModalOpen(false)}
-        onSubmit={(data) => {
-          createLesson(
-            { ...data, category, isPublished: true },
-            { onSuccess: () => setLessonModalOpen(false) }
-          );
-        }}
-      />
-
-      <ExampleFormModal
-        open={exampleModalOpen}
-        lessonId={selectedLessonId ?? ""}
-        onClose={() => setExampleModalOpen(false)}
-        onSubmit={(data) => {
-          createExample(data, { onSuccess: () => setExampleModalOpen(false) });
+        open={!!lessonModal}
+        lesson={lessonModal === "edit" ? lesson : null}
+        nextOrder={nextOrder}
+        saving={isCreating || isUpdating}
+        onClose={() => setLessonModal(null)}
+        onSubmit={(values) => {
+          if (lessonModal === "edit" && lesson) {
+            updateLesson({ id: lesson.id, body: values }, { onSuccess: () => setLessonModal(null) });
+          } else {
+            createLesson({ ...values, category, isPublished: false }, {
+              onSuccess: (r) => { setLessonModal(null); navigate(r.id); },
+            });
+          }
         }}
       />
 
       <ConfirmDialog
-        open={!!pendingDelete}
-        onClose={() => setPendingDelete(null)}
-        onConfirm={() => {
-          if (!pendingDelete) return;
-          deleteExample(pendingDelete.id, {
-            onSuccess: () => {
-              // If we deleted the active tab, move to the previous one (or 0)
-              setActiveExampleIdx((prev) => Math.max(0, prev - 1));
-              setPendingDelete(null);
-            },
-            onError: () => setPendingDelete(null),
-          });
-        }}
-        title="Delete Example"
-        message={`Delete "${pendingDelete?.title ?? ""}"? This cannot be undone.`}
-        confirmLabel="Delete"
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={() => lesson && deleteLesson(lesson.id, {
+          onSuccess: () => { setConfirmDelete(false); navigate(null); },
+          onError:   () => setConfirmDelete(false),
+        })}
+        title="Delete lesson"
+        message={`Delete "${lesson?.title ?? ""}" with all its content, examples, challenges and quiz? Students will no longer see it.`}
+        confirmLabel="Delete lesson"
         loading={isDeleting}
         intent="danger"
       />

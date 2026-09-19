@@ -9,6 +9,13 @@ import type {
   PlaygroundLesson,
   PlaygroundLessonDetail,
   CreateLessonRequest,
+  UpdateLessonRequest,
+  ContentBlockRequest,
+  ChallengeRequest,
+  QuizQuestionRequest,
+  ChallengeRunResult,
+  QuizAnswerResult,
+  WalkthroughStep,
   CreateExampleRequest,
   UpdateExampleRequest,
   SaveExampleRequest,
@@ -40,11 +47,81 @@ export const playgroundApi = {
       .get<PlaygroundLessonDetail>(`${PUB}/lessons/${lessonId}`)
       .then((r) => r.data),
 
+  // ─── Try It / Quiz  (Student + Teacher) ─────────────────────────────────────
+  runChallengeTests: (challengeId: string, code: string) =>
+    apiClient
+      .post<ChallengeRunResult>(`${PUB}/challenges/${challengeId}/run`, { code }, { timeout: 60_000 })
+      .then((r) => r.data),
+
+  getChallengeSolution: (challengeId: string) =>
+    apiClient
+      .get<{ challengeId: string; solutionCode: string }>(`${PUB}/challenges/${challengeId}/solution`)
+      .then((r) => r.data),
+
+  answerQuizQuestion: (questionId: string, selectedOptionIndex: number) =>
+    apiClient
+      .post<QuizAnswerResult>(`${PUB}/quiz/${questionId}/answer`, { selectedOptionIndex })
+      .then((r) => r.data),
+
+  // ─── Lessons — teacher view (includes drafts, solutions and quiz answers) ───
+  getLessonsForEdit: (category: PlaygroundCategory) =>
+    apiClient
+      .get<PlaygroundLesson[]>(`${BO}/lessons`, { params: { category } })
+      .then((r) => r.data),
+
+  getLessonForEdit: (lessonId: string) =>
+    apiClient
+      .get<PlaygroundLessonDetail>(`${BO}/lessons/${lessonId}`)
+      .then((r) => r.data),
+
   // ─── Lessons — create  (Teacher / SuperAdmin — POST /api-bo/playground/lessons)
   createLesson: (body: CreateLessonRequest) =>
     apiClient
-      .post<PlaygroundLesson>(`${BO}/lessons`, body)
+      .post<{ id: string }>(`${BO}/lessons`, body)
       .then((r) => r.data),
+
+  updateLesson: (lessonId: string, body: UpdateLessonRequest) =>
+    apiClient.put<void>(`${BO}/lessons/${lessonId}`, body).then((r) => r.data),
+
+  deleteLesson: (lessonId: string) =>
+    apiClient.delete<void>(`${BO}/lessons/${lessonId}`).then((r) => r.data),
+
+  publishLesson: (lessonId: string, isPublished: boolean) =>
+    apiClient.patch<void>(`${BO}/lessons/${lessonId}/publish`, { isPublished }).then((r) => r.data),
+
+  // ─── Content blocks  (Teacher / SuperAdmin) ─────────────────────────────────
+  createBlock: (lessonId: string, body: ContentBlockRequest) =>
+    apiClient.post<{ id: string }>(`${BO}/blocks`, { lessonId, ...body }).then((r) => r.data),
+
+  updateBlock: (blockId: string, body: ContentBlockRequest) =>
+    apiClient.put<void>(`${BO}/blocks/${blockId}`, body).then((r) => r.data),
+
+  deleteBlock: (blockId: string) =>
+    apiClient.delete<void>(`${BO}/blocks/${blockId}`).then((r) => r.data),
+
+  // ─── Walkthrough steps  (Teacher / SuperAdmin) ──────────────────────────────
+  updateWalkthrough: (exampleId: string, steps: WalkthroughStep[]) =>
+    apiClient.put<void>(`${BO}/examples/${exampleId}/walkthrough`, { steps }).then((r) => r.data),
+
+  // ─── Challenges  (Teacher / SuperAdmin) ─────────────────────────────────────
+  createChallenge: (lessonId: string, body: ChallengeRequest) =>
+    apiClient.post<{ id: string }>(`${BO}/challenges`, { lessonId, ...body }).then((r) => r.data),
+
+  updateChallenge: (challengeId: string, body: ChallengeRequest) =>
+    apiClient.put<void>(`${BO}/challenges/${challengeId}`, body).then((r) => r.data),
+
+  deleteChallenge: (challengeId: string) =>
+    apiClient.delete<void>(`${BO}/challenges/${challengeId}`).then((r) => r.data),
+
+  // ─── Quiz questions  (Teacher / SuperAdmin) ─────────────────────────────────
+  createQuizQuestion: (lessonId: string, body: QuizQuestionRequest) =>
+    apiClient.post<{ id: string }>(`${BO}/quiz`, { lessonId, ...body }).then((r) => r.data),
+
+  updateQuizQuestion: (questionId: string, body: QuizQuestionRequest) =>
+    apiClient.put<void>(`${BO}/quiz/${questionId}`, body).then((r) => r.data),
+
+  deleteQuizQuestion: (questionId: string) =>
+    apiClient.delete<void>(`${BO}/quiz/${questionId}`).then((r) => r.data),
 
   // ─── Examples — create  (Teacher / SuperAdmin — POST /api-bo/playground/examples)
   // lessonId is included in the body per the Swagger spec

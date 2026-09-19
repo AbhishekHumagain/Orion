@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { AxiosError } from "axios";
 import toast from "react-hot-toast";
 import { playgroundApi } from "@/api";
 import type {
@@ -7,28 +8,55 @@ import type {
   PlaygroundLessonDetail,
   ExecuteCodeRequest,
   CreateLessonRequest,
+  UpdateLessonRequest,
   CreateExampleRequest,
   UpdateExampleRequest,
   SaveExampleRequest,
   SaveExampleResponse,
+  ContentBlockRequest,
+  ChallengeRequest,
+  QuizQuestionRequest,
+  WalkthroughStep,
 } from "@/types";
 
 // ─── Query keys ───────────────────────────────────────────────────────────────
+// Teachers read from /api-bo (drafts + answers), students from /api — keep them apart.
 
 export const playgroundKeys = {
   all:     ["playground"] as const,
-  lessons: (category: PlaygroundCategory) => ["playground", "lessons", category] as const,
-  lesson:  (id: string)                   => ["playground", "lesson", id] as const,
+  lessons: (category: PlaygroundCategory, asTeacher: boolean) =>
+    ["playground", "lessons", category, asTeacher] as const,
+  lesson:  (id: string, asTeacher: boolean) =>
+    ["playground", "lesson", id, asTeacher] as const,
 };
 
-// ─── Read queries (Student + Teacher) ─────────────────────────────────────────
+/** Pulls a readable message out of an API ProblemDetails / validation response. */
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  const data = (error as AxiosError<Record<string, unknown>>)?.response?.data;
+  if (data && typeof data === "object") {
+    // FluentValidation → { details: [{ propertyName, errorMessages: [...] }] }
+    const details = data.details as { errorMessages?: string[] }[] | undefined;
+    const firstDetail = Array.isArray(details) ? details[0]?.errorMessages?.[0] : undefined;
+    if (firstDetail) return firstDetail;
+
+    const errors = data.errors;
+    if (errors && typeof errors === "object") {
+      const first = Object.values(errors as Record<string, unknown>).flat()[0];
+      if (typeof first === "string") return first;
+      if (first && typeof first === "object" && "message" in first) return String(first.message);
+    }
+    if (typeof data.detail === "string" && data.detail) return data.detail;
+  }
+  return fallback;
+}
+
+// ─── Read queries ─────────────────────────────────────────────────────────────
 
 /** Normalise any response shape → always a PlaygroundLesson[] */
 function normalizeLessons(raw: unknown): PlaygroundLesson[] {
   if (Array.isArray(raw)) return raw as PlaygroundLesson[];
   if (raw && typeof raw === "object") {
     const r = raw as Record<string, unknown>;
-    // Handle { data: [...] }, { items: [...] }, { lessons: [...] }
     for (const key of ["data", "items", "lessons", "results"]) {
       if (Array.isArray(r[key])) return r[key] as PlaygroundLesson[];
     }
@@ -36,39 +64,43 @@ function normalizeLessons(raw: unknown): PlaygroundLesson[] {
   return [];
 }
 
-/** Normalise lesson detail — handle { data: {...} } or plain object */
-function normalizeLessonDetail(raw: unknown): PlaygroundLessonDetail {
-  if (raw && typeof raw === "object") {
-    const r = raw as Record<string, unknown>;
-    // Unwrap { data: { id, ... } }
-    if (r.data && typeof r.data === "object" && "id" in (r.data as object)) {
-      return r.data as PlaygroundLessonDetail;
-    }
-    // Already a lesson detail
-    if ("id" in r) return r as unknown as PlaygroundLessonDetail;
-  }
-  return raw as PlaygroundLessonDetail;
+/** Fill in collections the API may omit so components can rely on arrays. */
+function normalizeLessonDetail(raw: PlaygroundLessonDetail): PlaygroundLessonDetail {
+  return {
+    ...raw,
+    codeExamples: (raw.codeExamples ?? []).map((e) => ({
+      ...e,
+      walkthroughSteps: Array.isArray(e.walkthroughSteps) ? e.walkthroughSteps : [],
+    })),
+    contentBlocks: raw.contentBlocks ?? [],
+    challenges:    raw.challenges ?? [],
+    quizQuestions: raw.quizQuestions ?? [],
+  };
 }
 
-export function useLessons(category: PlaygroundCategory) {
+export function useLessons(category: PlaygroundCategory, asTeacher: boolean) {
   return useQuery({
-    queryKey:  playgroundKeys.lessons(category),
-    queryFn:   () => playgroundApi.getLessons(category),
+    queryKey:  playgroundKeys.lessons(category, asTeacher),
+    queryFn:   () => asTeacher
+      ? playgroundApi.getLessonsForEdit(category)
+      : playgroundApi.getLessons(category),
     select:    normalizeLessons,
     staleTime: 5 * 60 * 1000,
   });
 }
 
-export function useLesson(lessonId: string | null) {
+export function useLesson(lessonId: string | null, asTeacher: boolean) {
   return useQuery({
-    queryKey: playgroundKeys.lesson(lessonId ?? ""),
-    queryFn:  () => playgroundApi.getLesson(lessonId!),
+    queryKey: playgroundKeys.lesson(lessonId ?? "", asTeacher),
+    queryFn:  () => asTeacher
+      ? playgroundApi.getLessonForEdit(lessonId!)
+      : playgroundApi.getLesson(lessonId!),
     select:   normalizeLessonDetail,
     enabled:  !!lessonId,
   });
 }
 
-// ─── Execute (Student + Teacher) ──────────────────────────────────────────────
+// ─── Student actions ──────────────────────────────────────────────────────────
 
 export function useExecuteCode() {
   return useMutation({
@@ -76,80 +108,123 @@ export function useExecuteCode() {
   });
 }
 
-// ─── Teacher: create lesson  POST /api-bo/playground/lessons ─────────────────
-
-export function useCreateLesson(category: PlaygroundCategory) {
-  const qc = useQueryClient();
+export function useRunChallengeTests() {
   return useMutation({
-    mutationFn: (body: CreateLessonRequest) => playgroundApi.createLesson(body),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: playgroundKeys.lessons(category) });
-      toast.success("Lesson created.");
-    },
-    onError: () => toast.error("Failed to create lesson."),
+    mutationFn: ({ challengeId, code }: { challengeId: string; code: string }) =>
+      playgroundApi.runChallengeTests(challengeId, code),
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not run the tests.")),
   });
 }
 
-// ─── Teacher: create example  POST /api-bo/playground/examples ───────────────
-
-export function useCreateExample(lessonId: string) {
-  const qc = useQueryClient();
+export function useChallengeSolution() {
   return useMutation({
-    mutationFn: (body: CreateExampleRequest) => playgroundApi.createExample(body),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: playgroundKeys.lesson(lessonId) });
-      toast.success("Example added.");
-    },
-    onError: () => toast.error("Failed to add example."),
+    mutationFn: (challengeId: string) => playgroundApi.getChallengeSolution(challengeId),
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not load the solution.")),
   });
 }
 
-// ─── Teacher: delete example  DELETE /api-bo/playground/examples/{id} ───────
-
-export function useDeleteExample(lessonId: string) {
-  const qc = useQueryClient();
-  return useMutation<void, Error, string>({
-    mutationFn: (exampleId) => playgroundApi.deleteExample(exampleId),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: playgroundKeys.lesson(lessonId) });
-      toast.success("Example deleted.");
-    },
-    onError: () => toast.error("Failed to delete example."),
-  });
-}
-
-// ─── Teacher: full update  PUT /api-bo/playground/examples/{id} ──────────────
-
-export function useUpdateExample(lessonId: string) {
-  const qc = useQueryClient();
+export function useAnswerQuiz() {
   return useMutation({
-    mutationFn: ({ exampleId, body }: { exampleId: string; body: UpdateExampleRequest }) =>
-      playgroundApi.updateExample(exampleId, body),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: playgroundKeys.lesson(lessonId) });
-      toast.success("Example updated.");
-    },
-    onError: () => toast.error("Failed to update example."),
+    mutationFn: ({ questionId, selectedOptionIndex }: { questionId: string; selectedOptionIndex: number }) =>
+      playgroundApi.answerQuizQuestion(questionId, selectedOptionIndex),
+    onError: (e) => toast.error(apiErrorMessage(e, "Could not check your answer.")),
   });
 }
 
-// ─── Teacher: save after testing  PATCH /api-bo/playground/examples/{id}/save ─
-// Teacher workflow: edit code → run (preview) → Save to DB
-// The backend executes the code, captures stdout, stores it as ExpectedOutput.
-// Returns { code, expectedOutput, output? } — frontend can show the captured output.
+// ─── Teacher mutations ────────────────────────────────────────────────────────
 
-export function useSaveExample(lessonId: string) {
+/**
+ * Shared shape for teacher edits: run the call, refresh every playground query
+ * (lesson lists and details, teacher and student views) and toast the outcome.
+ */
+function useTeacherMutation<TVars, TData = unknown>(
+  mutationFn: (vars: TVars) => Promise<TData>,
+  success: string,
+  failure: string,
+) {
   const qc = useQueryClient();
-  return useMutation<
-    SaveExampleResponse,
-    Error,
-    { exampleId: string; body: SaveExampleRequest }
-  >({
-    mutationFn: ({ exampleId, body }) => playgroundApi.saveExample(exampleId, body),
+  return useMutation<TData, Error, TVars>({
+    mutationFn,
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: playgroundKeys.lesson(lessonId) });
-      toast.success("Code saved — output captured automatically.");
+      qc.invalidateQueries({ queryKey: playgroundKeys.all });
+      if (success) toast.success(success);
     },
-    onError: () => toast.error("Failed to save code."),
+    onError: (e) => toast.error(apiErrorMessage(e, failure)),
   });
 }
+
+export const useCreateLesson = () =>
+  useTeacherMutation((body: CreateLessonRequest) => playgroundApi.createLesson(body),
+    "Lesson created.", "Failed to create lesson.");
+
+export const useUpdateLesson = () =>
+  useTeacherMutation(({ id, body }: { id: string; body: UpdateLessonRequest }) => playgroundApi.updateLesson(id, body),
+    "Lesson updated.", "Failed to update lesson.");
+
+export const useDeleteLesson = () =>
+  useTeacherMutation((id: string) => playgroundApi.deleteLesson(id),
+    "Lesson deleted.", "Failed to delete lesson.");
+
+export const usePublishLesson = () =>
+  useTeacherMutation(({ id, isPublished }: { id: string; isPublished: boolean }) => playgroundApi.publishLesson(id, isPublished),
+    "", "Failed to change visibility.");
+
+export const useCreateExample = () =>
+  useTeacherMutation((body: CreateExampleRequest) => playgroundApi.createExample(body),
+    "Example added.", "Failed to add example.");
+
+export const useDeleteExample = () =>
+  useTeacherMutation((exampleId: string) => playgroundApi.deleteExample(exampleId),
+    "Example deleted.", "Failed to delete example.");
+
+export const useUpdateExample = () =>
+  useTeacherMutation(({ exampleId, body }: { exampleId: string; body: UpdateExampleRequest }) =>
+    playgroundApi.updateExample(exampleId, body),
+    "Example updated.", "Failed to update example.");
+
+/**
+ * Teacher save — PATCH /api-bo/playground/examples/{id}/save.
+ * The backend runs the code and stores stdout as ExpectedOutput.
+ */
+export const useSaveExample = () =>
+  useTeacherMutation<{ exampleId: string; body: SaveExampleRequest }, SaveExampleResponse>(
+    ({ exampleId, body }) => playgroundApi.saveExample(exampleId, body),
+    "Code saved — output captured automatically.", "Failed to save code.");
+
+export const useUpdateWalkthrough = () =>
+  useTeacherMutation(({ exampleId, steps }: { exampleId: string; steps: WalkthroughStep[] }) =>
+    playgroundApi.updateWalkthrough(exampleId, steps),
+    "Walkthrough saved.", "Failed to save walkthrough.");
+
+export const useSaveBlock = () =>
+  useTeacherMutation(({ lessonId, blockId, body }: { lessonId: string; blockId?: string; body: ContentBlockRequest }): Promise<unknown> =>
+    blockId ? playgroundApi.updateBlock(blockId, body) : playgroundApi.createBlock(lessonId, body),
+    "Block saved.", "Failed to save block.");
+
+/** Silent variant used for re-ordering, where several updates fire at once. */
+export const useReorderBlock = () =>
+  useTeacherMutation(({ blockId, body }: { blockId: string; body: ContentBlockRequest }) =>
+    playgroundApi.updateBlock(blockId, body),
+    "", "Failed to move block.");
+
+export const useDeleteBlock = () =>
+  useTeacherMutation((blockId: string) => playgroundApi.deleteBlock(blockId),
+    "Block deleted.", "Failed to delete block.");
+
+export const useSaveChallenge = () =>
+  useTeacherMutation(({ lessonId, challengeId, body }: { lessonId: string; challengeId?: string; body: ChallengeRequest }): Promise<unknown> =>
+    challengeId ? playgroundApi.updateChallenge(challengeId, body) : playgroundApi.createChallenge(lessonId, body),
+    "Challenge saved.", "Failed to save challenge.");
+
+export const useDeleteChallenge = () =>
+  useTeacherMutation((challengeId: string) => playgroundApi.deleteChallenge(challengeId),
+    "Challenge deleted.", "Failed to delete challenge.");
+
+export const useSaveQuizQuestion = () =>
+  useTeacherMutation(({ lessonId, questionId, body }: { lessonId: string; questionId?: string; body: QuizQuestionRequest }): Promise<unknown> =>
+    questionId ? playgroundApi.updateQuizQuestion(questionId, body) : playgroundApi.createQuizQuestion(lessonId, body),
+    "Question saved.", "Failed to save question.");
+
+export const useDeleteQuizQuestion = () =>
+  useTeacherMutation((questionId: string) => playgroundApi.deleteQuizQuestion(questionId),
+    "Question deleted.", "Failed to delete question.");

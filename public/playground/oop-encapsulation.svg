@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 220" width="560" height="220" role="img" aria-label="Private data inside an object, reachable only through public methods">
+<rect width="560" height="220" rx="10" fill="#f5f6ed"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#555733"/></marker>
+<marker id="x" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c0392b"/></marker></defs>
+<rect x="150" y="30" width="260" height="160" rx="80" fill="#e8ead4" stroke="#696B4B" stroke-width="2"/>
+<text x="280" y="52" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-weight="900" font-size="11" fill="#555733" letter-spacing="1">BankAccount OBJECT</text>
+<rect x="215" y="82" width="130" height="56" rx="10" fill="#41431B"/>
+<text x="280" y="104" text-anchor="middle" font-family="Menlo,monospace" font-size="12" fill="#fff" font-weight="700">__balance</text>
+<text x="280" y="124" text-anchor="middle" font-family="Menlo,monospace" font-size="11" fill="#cdd0aa">1500  (private)</text>
+<g font-family="Menlo,monospace" font-size="11">
+<rect x="168" y="150" width="68" height="24" rx="12" fill="#fff" stroke="#696B4B"/><text x="202" y="166" text-anchor="middle" fill="#41431B">deposit()</text>
+<rect x="244" y="150" width="72" height="24" rx="12" fill="#fff" stroke="#696B4B"/><text x="280" y="166" text-anchor="middle" fill="#41431B">withdraw()</text>
+<rect x="324" y="150" width="86" height="24" rx="12" fill="#fff" stroke="#696B4B"/><text x="367" y="166" text-anchor="middle" fill="#41431B">get_balance()</text>
+</g>
+<g font-family="Helvetica,Arial,sans-serif" font-size="12">
+<text x="20" y="96" fill="#1f2016" font-weight="700">Outside code</text>
+<text x="20" y="116" fill="#4a7c59">✓ account.deposit(500)</text>
+<text x="20" y="136" fill="#c0392b">✗ account.__balance = -1</text>
+<path d="M120 120 C 150 150, 160 160, 168 162" stroke="#555733" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M150 136 L 205 114" stroke="#c0392b" stroke-width="1.8" fill="none" stroke-dasharray="4 3" marker-end="url(#x)"/>
+<text x="176" y="138" fill="#c0392b" font-size="16" font-weight="900">✕</text>
+<text x="430" y="96" fill="#1f2016" font-weight="700">Rules live inside</text>
+<text x="430" y="116" fill="#55574a">no negative deposits</text>
+<text x="430" y="134" fill="#55574a">no overdrafts</text>
+</g>
+</svg>

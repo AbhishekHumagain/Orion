@@ -237,3 +237,13 @@
 .srs-pdf-snapshot td { padding: 5px 8px; border: 1px solid #e2e8f0; }
 .srs-pdf-snapshot .srs-section-block { margin-bottom: 24px; page-break-inside: avoid; }
 .srs-pdf-snapshot .srs-section-title { font-size: 15px; font-weight: 700; color: #555733; border-bottom: 1.5px solid #d8d9c8; padding-bottom: 5px; margin-bottom: 10px; }
+
+/* ─── Code Playground walkthrough — current-step line in Monaco ─────────────── */
+.playground-step-line {
+  background: rgba(174, 183, 132, 0.18);
+}
+.playground-step-gutter {
+  background: #aeb784;
+  width: 3px !important;
+  margin-left: 3px;
+}

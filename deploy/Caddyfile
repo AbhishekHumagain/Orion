@@ -1,0 +1,29 @@
+# Caddy gets and renews Let's Encrypt certificates automatically, as long as
+# ORION_DOMAIN's DNS A record points at this VPS and ports 80/443 are open.
+
+{
+	email {$ACME_EMAIL}
+}
+
+{$ORION_DOMAIN} {
+	encode zstd gzip
+
+	# Everything (including /api and /api-bo) goes to the Orion container;
+	# nginx inside it serves the app and proxies the API paths to the backend.
+	reverse_proxy orion-frontend:80
+
+	header {
+		# HTTPS only, for a year, once you're happy the certificate works.
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options    "nosniff"
+		Referrer-Policy           "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	log {
+		output file /data/access.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+	}
+}

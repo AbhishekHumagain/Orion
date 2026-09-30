@@ -1,19 +1,16 @@
 name: Build & deploy
 
-# Every push to main ships to the VPS. "Run workflow" in the Actions tab
-# re-deploys the current main without needing a new commit.
+# Every push to main ships to the Hostinger VPS. "Run workflow" in the Actions
+# tab re-deploys the current main without needing a new commit.
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
 concurrency:
-  # Never let two deploys touch the VPS at once; a newer push wins.
+  # Never let two deploys run at once; a newer push waits for the current one.
   group: deploy-production
   cancel-in-progress: false
-
-env:
-  IMAGE: ghcr.io/${{ github.repository }}
 
 jobs:
   build:
@@ -23,9 +20,17 @@ jobs:
       contents: read
       packages: write
     outputs:
-      image: ${{ steps.meta.outputs.tags }}
+      image: ${{ steps.image.outputs.ref }}
     steps:
       - uses: actions/checkout@v4
+
+      # GHCR only accepts lowercase names, and this repo is mixed-case.
+      - name: Work out the image name
+        id: image
+        run: |
+          name="ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          echo "name=$name"                    >> "$GITHUB_OUTPUT"
+          echo "ref=$name:sha-${GITHUB_SHA}"   >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v3
 
@@ -36,29 +41,21 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Image tags
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.IMAGE }}
-          tags: |
-            type=raw,value=latest
-            type=sha,format=long
-
-      # `npm run build` runs `tsc` first, so a type error fails the build here
-      # and nothing is deployed.
+      # `npm run build` runs `tsc` first, so a type error fails here and
+      # nothing is deployed.
+      # VITE_API_BASE_URL is empty on purpose: the browser calls /api on the
+      # same domain and nginx inside the container proxies it to the backend.
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
           context: .
           platforms: linux/amd64
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          tags: |
+            ${{ steps.image.outputs.ref }}
+            ${{ steps.image.outputs.name }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          # VITE_API_BASE_URL is empty on purpose: the browser calls /api on the
-          # same domain and nginx inside the container proxies it to the backend.
           build-args: |
             VITE_APP_NAME=Orion
             VITE_APP_ENV=production
@@ -66,72 +63,44 @@ jobs:
             VITE_API_BASE_URL=
 
   deploy:
-    name: Deploy to VPS
+    name: Deploy to Hostinger VPS
     needs: build
     runs-on: ubuntu-latest
     environment: production
     steps:
       - uses: actions/checkout@v4
 
-      # Keep the VPS copy of the compose file and Caddyfile in step with the repo.
-      - name: Copy deploy files to the VPS
-        uses: appleboy/scp-action@v0.1.7
+      # Hostinger's Docker Manager reads deploy/docker-compose.prod.yml from
+      # this commit and runs it on the VPS. The values below land in the
+      # project's environment, which is where the compose file reads them from.
+      - name: Deploy
+        uses: hostinger/deploy-on-vps@v2
         with:
-          host:     ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key:      ${{ secrets.VPS_SSH_KEY }}
-          port:     ${{ secrets.VPS_PORT || 22 }}
-          source:   "deploy/docker-compose.prod.yml,deploy/Caddyfile"
-          target:   ${{ secrets.VPS_APP_DIR || '/opt/orion' }}
-          strip_components: 1
-          overwrite: true
+          api-key:             ${{ secrets.HOSTINGER_API_KEY }}
+          virtual-machine:     ${{ vars.HOSTINGER_VM_ID }}
+          project-name:        orion
+          docker-compose-path: deploy/docker-compose.prod.yml
+          environment-variables: |
+            ORION_IMAGE=${{ needs.build.outputs.image }}
+            ORION_DOMAIN=${{ vars.ORION_DOMAIN }}
+            ACME_EMAIL=${{ vars.ACME_EMAIL }}
+            API_BACKEND_URL=${{ vars.API_BACKEND_URL }}
 
-      - name: Pull the new image and restart
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host:     ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key:      ${{ secrets.VPS_SSH_KEY }}
-          port:     ${{ secrets.VPS_PORT || 22 }}
-          script_stop: true
-          envs: IMAGE_TAG,GHCR_USER,GHCR_TOKEN,APP_DIR
-          script: |
-            set -euo pipefail
-            cd "$APP_DIR"
-
-            # The VPS needs its own read-only token: a classic PAT with read:packages.
-            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
-
-            export ORION_IMAGE="$IMAGE_TAG"
-            docker compose -f docker-compose.prod.yml pull
-            docker compose -f docker-compose.prod.yml up -d --remove-orphans
-
-            # Drop images the running stack no longer references.
-            docker image prune -f
-        env:
-          # Deploy the exact commit that was just built, not a moving tag.
-          IMAGE_TAG:  ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
-          GHCR_USER:  ${{ secrets.GHCR_USER }}
-          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
-          APP_DIR:    ${{ secrets.VPS_APP_DIR || '/opt/orion' }}
-
-      - name: Verify the site responds
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host:     ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key:      ${{ secrets.VPS_SSH_KEY }}
-          port:     ${{ secrets.VPS_PORT || 22 }}
-          script_stop: true
-          script: |
-            set -euo pipefail
-            for i in $(seq 1 20); do
-              if docker exec orion-frontend wget -qO- http://localhost/ >/dev/null 2>&1; then
-                echo "orion-frontend is serving"
-                exit 0
-              fi
-              sleep 3
-            done
-            echo "orion-frontend did not become healthy" >&2
-            docker compose -f "${{ secrets.VPS_APP_DIR || '/opt/orion' }}/docker-compose.prod.yml" logs --tail 50 orion-frontend >&2
-            exit 1
+      - name: Wait for the site to answer
+        run: |
+          set -euo pipefail
+          url="https://${{ vars.ORION_DOMAIN }}/"
+          echo "Checking $url"
+          # Hostinger deploys asynchronously, so give it time to pull and start.
+          for i in $(seq 1 30); do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "$url" || echo 000)
+            if [ "$code" = "200" ]; then
+              echo "Site is up (HTTP 200)"
+              exit 0
+            fi
+            echo "attempt $i: HTTP $code"
+            sleep 10
+          done
+          echo "Site did not return 200 within 5 minutes." >&2
+          echo "Check hPanel → VPS → Docker Manager → orion for the container logs." >&2
+          exit 1

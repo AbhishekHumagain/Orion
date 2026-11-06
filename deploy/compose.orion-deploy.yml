@@ -1,0 +1,4 @@
+services:
+  frontend:
+    image: ${ORION_FRONTEND_IMAGE:?ORION_FRONTEND_IMAGE is required}
+    build: !reset null

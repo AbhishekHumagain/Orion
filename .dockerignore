@@ -10,9 +10,7 @@ dist-ssr
 .gitignore
 
 # Local env files — never bake secrets into an image
-.env
-.env.local
-.env.*.local
+.env*
 
 # Editor / OS artifacts
 .DS_Store

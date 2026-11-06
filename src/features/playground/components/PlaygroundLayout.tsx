@@ -8,11 +8,11 @@ import { Spinner } from "@/components/ui/Spinner";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store";
-import { LESSON_STEPS, type LessonStep, type PlaygroundCategory, type PlaygroundLesson } from "@/types";
+import { LESSON_STEPS, type LessonStep, type PlaygroundCategory } from "@/types";
 import {
   useCreateLesson, useDeleteLesson, useLesson, useLessons, usePublishLesson, useUpdateLesson,
 } from "../hooks/usePlayground";
-import { useLessonProgress, type LessonProgressApi } from "../hooks/useLessonProgress";
+import { useLessonProgress } from "../hooks/useLessonProgress";
 import { LessonFormModal } from "./LessonFormModal";
 import { BlocksStep } from "./steps/BlocksStep";
 import { WalkthroughStep } from "./steps/WalkthroughStep";
@@ -37,79 +37,6 @@ const difficultyStyle = (d: string) =>
   : "bg-green-100 text-success";
 
 const isStep = (s: string | null): s is LessonStep => LESSON_STEPS.some((x) => x.key === s);
-
-// ─── Lesson sidebar ───────────────────────────────────────────────────────────
-
-function LessonSidebar({
-  lessons, selectedId, onSelect, loading, canEdit, onAddLesson, progress,
-}: {
-  lessons:     PlaygroundLesson[];
-  selectedId:  string | null;
-  onSelect:    (id: string) => void;
-  loading:     boolean;
-  canEdit:     boolean;
-  onAddLesson: () => void;
-  progress:    LessonProgressApi;
-}) {
-  const done = lessons.filter((l) => progress.isComplete(l.id)).length;
-
-  return (
-    <aside className="lg:w-60 flex-none bg-white rounded-xl border border-surface-border p-3 lg:sticky lg:top-4 self-start">
-      <div className="flex items-center justify-between px-1 pb-2 text-[10.5px] font-bold uppercase tracking-widest text-slate-400">
-        <span>Lessons</span>
-        <span>{done} / {lessons.length} done</span>
-      </div>
-      <div className="mx-1 mb-3 h-1.5 rounded-full bg-surface-subtle overflow-hidden">
-        <div className="h-full bg-primary-600 transition-all" style={{ width: `${lessons.length ? (done / lessons.length) * 100 : 0}%` }} />
-      </div>
-
-      {loading ? (
-        <div className="flex justify-center py-8"><Spinner size="md" className="text-primary-500" /></div>
-      ) : (
-        <ul className="space-y-0.5">
-          {lessons.length === 0 && <li className="px-2 py-4 text-sm text-slate-400">No lessons yet.</li>}
-          {lessons.map((lesson, i) => {
-            const selected = lesson.id === selectedId;
-            const complete = progress.isComplete(lesson.id);
-            return (
-              <li key={lesson.id}>
-                <button
-                  onClick={() => onSelect(lesson.id)}
-                  className={cn(
-                    "w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400",
-                    selected ? "bg-primary-700 text-white" : "hover:bg-surface-muted text-slate-700",
-                  )}
-                >
-                  <span className={cn(
-                    "flex-none w-5 h-5 rounded-full grid place-items-center text-[10px] font-bold",
-                    selected ? "bg-white/20 text-white" : complete ? "bg-success text-white" : "bg-surface-subtle text-slate-500",
-                  )}>
-                    {complete && !selected ? <CheckIcon className="w-3 h-3" strokeWidth={3} /> : i + 1}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-[13px] font-semibold leading-snug truncate">{lesson.title}</span>
-                    <span className="block text-[10.5px] opacity-70">
-                      {lesson.estimatedMinutes} min · {lesson.difficulty}
-                      {canEdit && !lesson.isPublished && <span className="ml-1 font-bold text-amber-500">· Draft</span>}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      {canEdit && (
-        <button onClick={onAddLesson}
-                className="mt-2 w-full flex items-center gap-2 px-2.5 py-2 rounded-lg border-t border-surface-subtle text-xs font-bold text-primary-700 hover:bg-primary-50">
-          <PlusIcon className="w-3.5 h-3.5" /> Add lesson
-        </button>
-      )}
-    </aside>
-  );
-}
 
 // ─── Stepper ──────────────────────────────────────────────────────────────────
 
@@ -193,6 +120,7 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
     if (selectedLessonId && !isTeacher) markVisited(selectedLessonId, step);
   }, [selectedLessonId, step, isTeacher, markVisited]);
 
+  const lessonsDone = lessons.filter((l) => progress.isComplete(l.id)).length;
   const lessonIndex = lessons.findIndex((l) => l.id === selectedLessonId);
   const stepIndex   = LESSON_STEPS.findIndex((s) => s.key === step);
   const prevStep    = LESSON_STEPS[stepIndex - 1];
@@ -207,6 +135,23 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">{title}</h1>
           <p className="text-sm text-slate-500 mt-0.5">{description}</p>
+          {lessons.length > 0 && (
+            <div className="flex items-center gap-2.5 mt-2">
+              <div className="w-32 h-1.5 rounded-full bg-surface-subtle overflow-hidden">
+                <div className="h-full bg-primary-600 transition-all"
+                     style={{ width: `${(lessonsDone / lessons.length) * 100}%` }} />
+              </div>
+              <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400">
+                {lessonsDone} / {lessons.length} done
+              </span>
+              {canEdit && (
+                <button onClick={() => setLessonModal("create")}
+                        className="flex items-center gap-1 text-xs font-bold text-primary-700 hover:underline">
+                  <PlusIcon className="w-3.5 h-3.5" /> Add lesson
+                </button>
+              )}
+            </div>
+          )}
         </div>
         {isTeacher ? (
           <div className="flex items-center gap-2">
@@ -231,25 +176,15 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
         )}
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-4 items-start">
-        <LessonSidebar
-          lessons={lessons}
-          selectedId={selectedLessonId}
-          onSelect={(id) => id !== selectedLessonId && navigate(id)}
-          loading={lessonsLoading}
-          canEdit={canEdit}
-          onAddLesson={() => setLessonModal("create")}
-          progress={progress}
-        />
-
-        <main className="flex-1 min-w-0 space-y-4 w-full">
+      <div>
+        <main className="min-w-0 space-y-4 w-full">
           {lessonLoading && selectedLessonId ? (
             <div className="flex justify-center py-24"><Spinner size="lg" className="text-primary-500" /></div>
           ) : lessonError ? (
             <p className="py-24 text-center text-sm text-red-500">Failed to load lesson.</p>
           ) : !lesson ? (
             <p className="py-24 text-center text-sm text-slate-400">
-              {lessonsLoading ? "" : lessons.length ? "Select a lesson to start." : canEdit ? "Add the first lesson to get started." : "No lessons have been published yet."}
+              {lessonsLoading ? "" : lessons.length ? "Pick a lesson from the menu to start." : canEdit ? "Add the first lesson to get started." : "No lessons have been published yet."}
             </p>
           ) : (
             <>

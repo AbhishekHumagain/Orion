@@ -16,6 +16,8 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store";
 import { ROUTES, APP_NAME, ROLES } from "@/lib/constants";
 import { Avatar } from "@/components/ui/Avatar";
+import { SidebarLessons } from "./SidebarLessons";
+import type { PlaygroundCategory } from "@/types";
 
 // ─── Orion constellation logo ─────────────────────────────────────────────────
 function OrionLogo({ className }: { className?: string }) {
@@ -45,6 +47,8 @@ type NavLeaf = {
   kind:  "leaf";
   label: string;
   path:  string;
+  /** Playground category — its lessons are listed under this entry when it's open. */
+  category?: PlaygroundCategory;
 };
 
 type NavGroup = {
@@ -82,11 +86,11 @@ const NAVIGATION: NavTopItem[] = [
     kind: "section", id: "applications", label: "Applications", icon: Squares2X2Icon,
     items: [
       {
-        kind: "group", id: "playground", label: "Code Playground", icon: CodeBracketSquareIcon,
+        kind: "group", id: "playground", label: "Programming Concepts", icon: CodeBracketSquareIcon,
         items: [
-          { kind: "leaf", label: "OOP",               path: ROUTES.PLAYGROUND_OOP },
-          { kind: "leaf", label: "SOLID Principles",  path: ROUTES.PLAYGROUND_SOLID },
-          { kind: "leaf", label: "Design Pattern",    path: ROUTES.PLAYGROUND_PATTERNS },
+          { kind: "leaf", label: "OOP",              path: ROUTES.PLAYGROUND_OOP,      category: "OOP" },
+          { kind: "leaf", label: "SOLID Principles", path: ROUTES.PLAYGROUND_SOLID,    category: "SOLID" },
+          { kind: "leaf", label: "Design Patterns",  path: ROUTES.PLAYGROUND_PATTERNS, category: "DesignPatterns" },
         ],
       },
       {
@@ -351,23 +355,30 @@ export function Sidebar() {
                         {/* Group leaves */}
                         {groupOpen && (
                           <div className="animate-slide-down">
-                            {item.items.map((leaf) => (
-                              <NavLink
-                                key={leaf.path}
-                                to={leaf.path}
-                                className={({ isActive }) =>
-                                  cn(
-                                    "block pl-[3.75rem] pr-4 py-[7px] text-[12.5px]",
-                                    "border-l-[3px] transition-colors duration-150",
-                                    isActive
-                                      ? "border-l-primary-900 bg-primary-900/10 text-primary-900 font-semibold"
-                                      : "border-l-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-                                  )
-                                }
-                              >
-                                {leaf.label}
-                              </NavLink>
-                            ))}
+                            {item.items.map((leaf) => {
+                              const leafActive = location.pathname === leaf.path;
+                              return (
+                                <div key={leaf.path}>
+                                  <NavLink
+                                    to={leaf.path}
+                                    className={({ isActive }) =>
+                                      cn(
+                                        "block pl-[3.75rem] pr-4 py-[7px] text-[12.5px]",
+                                        "border-l-[3px] transition-colors duration-150",
+                                        isActive
+                                          ? "border-l-primary-900 bg-primary-900/10 text-primary-900 font-semibold"
+                                          : "border-l-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                                      )
+                                    }
+                                  >
+                                    {leaf.label}
+                                  </NavLink>
+                                  {leaf.category && leafActive && (
+                                    <SidebarLessons category={leaf.category} basePath={leaf.path} />
+                                  )}
+                                </div>
+                              );
+                            })}
                           </div>
                         )}
                       </div>

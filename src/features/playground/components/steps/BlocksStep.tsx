@@ -1,13 +1,10 @@
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
-import type { ContentBlock, ContentBlockRequest, ContentBlockType, LessonStep, PlaygroundLessonDetail } from "@/types";
+import type { ContentBlock, ContentBlockRequest, LessonStep, PlaygroundLessonDetail } from "@/types";
 import { ContentBlockView } from "../learn/ContentBlockView";
 import { ContentBlockFormModal } from "../editors/ContentBlockFormModal";
 import { AddButton, ItemToolbar } from "../editors/fields";
 import { useDeleteBlock, useReorderBlock } from "../../hooks/usePlayground";
-
-/** Short, supporting blocks go in the side rail on wide screens. */
-const SIDE_TYPES: ContentBlockType[] = ["KeyPoints", "Callout"];
 
 const toRequest = (b: ContentBlock, orderIndex = b.orderIndex): ContentBlockRequest => ({
   step: b.step, blockType: b.blockType, title: b.title ?? null, data: b.data, orderIndex,
@@ -21,11 +18,10 @@ interface Props {
 
 /** Concept and Visualize steps: a column of teaching blocks plus a side rail. */
 export function BlocksStep({ lesson, step, canEdit }: Props) {
+  // One column: every block reads in the order the teacher arranged it.
   const blocks = lesson.contentBlocks
     .filter((b) => b.step === step)
     .sort((a, b) => a.orderIndex - b.orderIndex);
-  const main = blocks.filter((b) => !SIDE_TYPES.includes(b.blockType));
-  const side = blocks.filter((b) => SIDE_TYPES.includes(b.blockType));
 
   const [editing, setEditing]   = useState<ContentBlock | null>(null);
   const [adding, setAdding]     = useState(false);
@@ -35,7 +31,7 @@ export function BlocksStep({ lesson, step, canEdit }: Props) {
 
   const nextOrder = blocks.reduce((max, b) => Math.max(max, b.orderIndex), 0) + 1;
 
-  /** Swap order with the neighbour in the same column so the move is visible. */
+  /** Swap order with the neighbour so the move is visible. */
   const move = (column: ContentBlock[], i: number, dir: -1 | 1) => {
     const a = column[i], b = column[i + dir];
     // Equal indexes can't be swapped; fall back to positions.
@@ -70,12 +66,9 @@ export function BlocksStep({ lesson, step, canEdit }: Props) {
 
   return (
     <>
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start">
-        <div className="space-y-4 min-w-0">
-          {renderColumn(main)}
-          {canEdit && <AddButton onClick={() => setAdding(true)}>Add block to {step}</AddButton>}
-        </div>
-        {side.length > 0 && <div className="space-y-4">{renderColumn(side)}</div>}
+      <div className="space-y-4 min-w-0">
+        {renderColumn(blocks)}
+        {canEdit && <AddButton onClick={() => setAdding(true)}>Add block to {step}</AddButton>}
       </div>
 
       <ContentBlockFormModal

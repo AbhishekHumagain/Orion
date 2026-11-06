@@ -1,6 +1,17 @@
 export type PlaygroundLanguage = "java" | "python" | "javascript" | "csharp";
 
-export type PlaygroundCategory = "OOP" | "SOLID" | "DesignPatterns";
+export type PlaygroundCategory =
+  | "OOP"
+  | "SOLID"
+  | "DesignPatterns"
+  | "CleanCode"
+  | "AcidPrinciples"
+  | "CapTheorem"
+  | "EngineeringPractices"
+  | "SoftwareArchitecture"
+  | "GameTheory"
+  | "SoftwareTesting"
+  | "SoftwareMethodologies";
 
 export interface PlaygroundSession {
   id: string;
@@ -52,6 +63,7 @@ export interface CreateLessonRequest {
   isPublished?:      boolean;
   difficulty?:       string;
   estimatedMinutes?: number;
+  groupName?:        string | null;
 }
 
 /** PUT /api-bo/playground/lessons/{id} */
@@ -61,6 +73,7 @@ export interface UpdateLessonRequest {
   difficulty:       string;
   estimatedMinutes: number;
   orderIndex:       number;
+  groupName?:       string | null;
 }
 
 /** POST /api-bo/playground/examples  (lessonId goes in the body) */
@@ -123,6 +136,8 @@ export interface PlaygroundLesson {
   difficulty: string;
   estimatedMinutes: number;
   isPublished: boolean;
+  /** Optional heading this lesson sits under in the menu. */
+  groupName?: string | null;
 }
 
 /** One guided step of a code example walkthrough. */

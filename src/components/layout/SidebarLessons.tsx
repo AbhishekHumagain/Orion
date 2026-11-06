@@ -32,11 +32,21 @@ export function SidebarLessons({ category, basePath }: {
   return (
     <div className="animate-slide-down">
       {lessons.map((lesson, i) => {
+        // Categories whose lessons fall into families show a heading before
+        // the first lesson of each one (e.g. "Agile & Iterative").
+        const groupHeading = lesson.groupName && lesson.groupName !== lessons[i - 1]?.groupName
+          ? lesson.groupName
+          : null;
         const isActive = lesson.id === highlightedId;
         const complete = progress.isComplete(lesson.id);
         return (
+          <div key={lesson.id}>
+            {groupHeading && (
+              <p className="pl-[4.5rem] pr-3 pt-2 pb-1 text-[9.5px] font-bold uppercase tracking-widest text-slate-400">
+                {groupHeading}
+              </p>
+            )}
           <NavLink
-            key={lesson.id}
             to={`${basePath}?lesson=${lesson.id}&step=Concept`}
             title={lesson.title}
             className={cn(
@@ -60,6 +70,7 @@ export function SidebarLessons({ category, basePath }: {
               <span className="ml-auto text-[9px] font-bold uppercase text-amber-500">draft</span>
             )}
           </NavLink>
+          </div>
         );
       })}
     </div>

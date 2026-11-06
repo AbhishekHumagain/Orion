@@ -4,6 +4,7 @@ import { AuthGuard }  from "./guards/AuthGuard";
 import { RoleGuard }  from "./guards/RoleGuard";
 import { GuestGuard } from "./guards/GuestGuard";
 import { ROUTES }     from "@/lib/constants";
+import { PLAYGROUND_CATEGORIES } from "@/features/playground/categories";
 
 // ─── Layouts ──────────────────────────────────────────────────────────────────
 const AuthLayout = lazy(() => import("@/components/layout/AuthLayout").then((m) => ({ default: m.AuthLayout })));
@@ -23,9 +24,7 @@ const ContentDetailPage = lazy(() => import("@/features/content/pages/ContentDet
 
 // ─── Playground ───────────────────────────────────────────────────────────────
 const PlaygroundPage         = lazy(() => import("@/features/playground/pages/PlaygroundPage").then((m) => ({ default: m.PlaygroundPage })));
-const PlaygroundOopPage      = lazy(() => import("@/features/playground/pages/PlaygroundOopPage").then((m) => ({ default: m.PlaygroundOopPage })));
-const PlaygroundSolidPage    = lazy(() => import("@/features/playground/pages/PlaygroundSolidPage").then((m) => ({ default: m.PlaygroundSolidPage })));
-const PlaygroundPatternsPage = lazy(() => import("@/features/playground/pages/PlaygroundPatternsPage").then((m) => ({ default: m.PlaygroundPatternsPage })));
+const PlaygroundCategoryPage = lazy(() => import("@/features/playground/pages/PlaygroundCategoryPage").then((m) => ({ default: m.PlaygroundCategoryPage })));
 
 // ─── SDLC ─────────────────────────────────────────────────────────────────────
 const SrsPage = lazy(() => import("@/features/sdlc/pages/SrsPage").then((m) => ({ default: m.SrsPage })));
@@ -83,11 +82,12 @@ export const router = createBrowserRouter([
           { path: ROUTES.CONTENT,        element: <ContentPage /> },
           { path: ROUTES.CONTENT_DETAIL, element: <ContentDetailPage /> },
 
-          // Playground
-          { path: ROUTES.PLAYGROUND,          element: <PlaygroundPage /> },
-          { path: ROUTES.PLAYGROUND_OOP,      element: <PlaygroundOopPage /> },
-          { path: ROUTES.PLAYGROUND_SOLID,    element: <PlaygroundSolidPage /> },
-          { path: ROUTES.PLAYGROUND_PATTERNS, element: <PlaygroundPatternsPage /> },
+          // Programming Concepts — one page, one route per subject
+          { path: ROUTES.PLAYGROUND, element: <PlaygroundPage /> },
+          ...PLAYGROUND_CATEGORIES.map((c) => ({
+            path:    c.path,
+            element: <PlaygroundCategoryPage />,
+          })),
 
           // SDLC tools
           { path: ROUTES.SRS, element: <SrsPage /> },

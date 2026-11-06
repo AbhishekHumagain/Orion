@@ -17,6 +17,7 @@ import { useAuthStore } from "@/store";
 import { ROUTES, APP_NAME, ROLES } from "@/lib/constants";
 import { Avatar } from "@/components/ui/Avatar";
 import { SidebarLessons } from "./SidebarLessons";
+import { PLAYGROUND_CATEGORIES } from "@/features/playground/categories";
 import type { PlaygroundCategory } from "@/types";
 
 // ─── Orion constellation logo ─────────────────────────────────────────────────
@@ -87,11 +88,9 @@ const NAVIGATION: NavTopItem[] = [
     items: [
       {
         kind: "group", id: "playground", label: "Programming Concepts", icon: CodeBracketSquareIcon,
-        items: [
-          { kind: "leaf", label: "OOP",              path: ROUTES.PLAYGROUND_OOP,      category: "OOP" },
-          { kind: "leaf", label: "SOLID Principles", path: ROUTES.PLAYGROUND_SOLID,    category: "SOLID" },
-          { kind: "leaf", label: "Design Patterns",  path: ROUTES.PLAYGROUND_PATTERNS, category: "DesignPatterns" },
-        ],
+        items: PLAYGROUND_CATEGORIES.map((c): NavLeaf => ({
+          kind: "leaf", label: c.label, path: c.path, category: c.category,
+        })),
       },
       {
         kind: "group", id: "uml", label: "UML Diagram", icon: RectangleGroupIcon,

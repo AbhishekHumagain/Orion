@@ -14,6 +14,7 @@ import {
 } from "../hooks/usePlayground";
 import { useLessonProgress } from "../hooks/useLessonProgress";
 import { LessonFormModal } from "./LessonFormModal";
+import { categoryLabel } from "../categories";
 import { BlocksStep } from "./steps/BlocksStep";
 import { WalkthroughStep } from "./steps/WalkthroughStep";
 import { TryItStep } from "./steps/TryItStep";
@@ -27,10 +28,6 @@ interface PlaygroundLayoutProps {
   description: string;
 }
 
-const CATEGORY_LABEL: Record<PlaygroundCategory, string> = {
-  OOP: "OOP", SOLID: "SOLID", DesignPatterns: "Design Patterns",
-};
-
 const difficultyStyle = (d: string) =>
   d === "Advanced" ? "bg-red-100 text-error"
   : d === "Intermediate" ? "bg-amber-100 text-warning"
@@ -40,12 +37,15 @@ const isStep = (s: string | null): s is LessonStep => LESSON_STEPS.some((x) => x
 
 // ─── Stepper ──────────────────────────────────────────────────────────────────
 
-function Stepper({ current, visited, onSelect }: {
+function Stepper({ steps, current, visited, onSelect }: {
+  steps:   typeof LESSON_STEPS;
   current: LessonStep; visited: LessonStep[]; onSelect: (s: LessonStep) => void;
 }) {
   return (
-    <nav className="grid grid-cols-5 gap-1 rounded-xl border border-surface-border bg-white p-1" aria-label="Lesson steps">
-      {LESSON_STEPS.map((s, i) => {
+    <nav className="grid gap-1 rounded-xl border border-surface-border bg-white p-1"
+         style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}
+         aria-label="Lesson steps">
+      {steps.map((s, i) => {
         const active = s.key === current;
         const seen   = visited.includes(s.key) && !active;
         return (
@@ -120,11 +120,37 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
     if (selectedLessonId && !isTeacher) markVisited(selectedLessonId, step);
   }, [selectedLessonId, step, isTeacher, markVisited]);
 
+  /**
+   * Conceptual lessons have no code, so Walkthrough and Try It would be empty.
+   * Students only see steps with content; teachers always see all five so they
+   * can add it. Concept and Quiz always show — a lesson without them reads as
+   * unfinished rather than deliberately short.
+   */
+  const visibleSteps = LESSON_STEPS.filter((s) => {
+    if (canEdit || !lesson) return true;
+    switch (s.key) {
+      case "Visualize":   return lesson.contentBlocks.some((b) => b.step === "Visualize");
+      case "Walkthrough": return lesson.codeExamples.length > 0;
+      case "TryIt":       return lesson.challenges.length > 0;
+      default:            return true;
+    }
+  });
+
   const lessonsDone = lessons.filter((l) => progress.isComplete(l.id)).length;
   const lessonIndex = lessons.findIndex((l) => l.id === selectedLessonId);
-  const stepIndex   = LESSON_STEPS.findIndex((s) => s.key === step);
-  const prevStep    = LESSON_STEPS[stepIndex - 1];
-  const nextStep    = LESSON_STEPS[stepIndex + 1];
+  // A hidden step reached by URL (e.g. ?step=TryIt on a lesson with no
+  // challenges) falls back to the first step this lesson does have.
+  const stepIsVisible = visibleSteps.some((s) => s.key === step);
+  useEffect(() => {
+    if (lesson && !stepIsVisible && visibleSteps.length > 0) {
+      navigate(lesson.id, visibleSteps[0].key);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lesson?.id, stepIsVisible]);
+
+  const stepIndex   = visibleSteps.findIndex((s) => s.key === step);
+  const prevStep    = visibleSteps[stepIndex - 1];
+  const nextStep    = visibleSteps[stepIndex + 1];
   const nextLesson  = lessons[lessonIndex + 1];
   const nextOrder   = lessons.reduce((m, l) => Math.max(m, l.orderIndex), 0) + 1;
 
@@ -192,7 +218,7 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[10.5px] font-black uppercase tracking-widest text-primary-700">
-                    {CATEGORY_LABEL[category]} · Lesson {lessonIndex + 1} of {lessons.length}
+                    {categoryLabel(category)} · Lesson {lessonIndex + 1} of {lessons.length}
                   </p>
                   <h2 className="mt-1 text-xl font-black text-slate-900">{lesson.title}</h2>
                   <p className="text-sm text-slate-500">{lesson.description}</p>
@@ -231,6 +257,7 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
               </div>
 
               <Stepper
+                steps={visibleSteps}
                 current={step}
                 visited={isTeacher ? [] : progress.get(lesson.id).visited}
                 onSelect={(s) => navigate(lesson.id, s)}
@@ -259,7 +286,7 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
                           className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary-800 text-white text-sm font-bold hover:bg-primary-900">
                     Next lesson: {nextLesson.title} <ChevronRightIcon className="w-4 h-4" />
                   </button>
-                ) : <span className="text-sm text-slate-400">You've reached the end of {CATEGORY_LABEL[category]}.</span>}
+                ) : <span className="text-sm text-slate-400">You've reached the end of {categoryLabel(category)}.</span>}
               </div>
             </>
           )}

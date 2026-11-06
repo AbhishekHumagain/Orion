@@ -26,7 +26,8 @@ export const ROUTES = {
   CONTENT:        "/content",
   CONTENT_DETAIL: "/content/:id",
 
-  // Playground & sub-sections
+  // Programming Concepts — individual subjects come from
+  // features/playground/categories.ts
   PLAYGROUND:          "/playground",
   PLAYGROUND_OOP:      "/playground/oop",
   PLAYGROUND_SOLID:    "/playground/solid",

@@ -1,0 +1,65 @@
+# ══════════════════════════════════════════════════════════════════════════════
+#  Orion — production stack for the Hostinger VPS
+#
+#  Caddy terminates HTTPS (certificates are obtained and renewed automatically)
+#  and forwards to the Orion container, which serves the built React app and
+#  proxies /api and /api-bo to the Static API.
+#
+#  Deployed by .github/workflows/deploy.yml — it copies this file to the VPS,
+#  then runs:  ORION_IMAGE=<image> docker compose -f docker-compose.prod.yml up -d
+#  Settings live in .env next to this file (see deploy/README.md).
+# ══════════════════════════════════════════════════════════════════════════════
+
+services:
+
+  # ── Reverse proxy + automatic TLS ───────────────────────────────────────────
+  caddy:
+    image: caddy:2-alpine
+    container_name: orion-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"     # HTTP/3
+    environment:
+      ORION_DOMAIN: ${ORION_DOMAIN:?set ORION_DOMAIN in .env}
+      # Let's Encrypt uses this for expiry warnings.
+      ACME_EMAIL:   ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data          # certificates — keep this volume
+      - caddy_config:/config
+    depends_on:
+      - orion-frontend
+    networks: [orion]
+
+  # ── Orion frontend (nginx serving the built app) ────────────────────────────
+  orion-frontend:
+    # Set by the deploy workflow to the exact commit that was built.
+    image: ${ORION_IMAGE:-ghcr.io/abhishekhumagain/orion:latest}
+    container_name: orion-frontend
+    restart: unless-stopped
+    environment:
+      # Where nginx forwards /api and /api-bo. The browser never sees this.
+      #   Static API in this compose network : http://static-api:5200
+      #   Static API elsewhere on the VPS    : http://172.17.0.1:5200
+      API_BACKEND_URL: ${API_BACKEND_URL:-http://static-api:5200}
+    expose:
+      - "80"              # reachable from Caddy only, not from the internet
+    healthcheck:
+      test:         ["CMD", "wget", "-qO-", "http://localhost/"]
+      interval:     30s
+      timeout:       5s
+      retries:       3
+      start_period: 10s
+    networks: [orion]
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  orion:
+    name: orion
+    # If the Static API runs from its own compose file, either attach its
+    # container to this network or set API_BACKEND_URL to the VPS host address.

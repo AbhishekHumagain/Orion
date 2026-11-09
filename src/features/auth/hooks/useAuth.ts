@@ -1,10 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
-import { authApi, usersApi } from "@/api";
+import { authApi, usersApi, invitationsApi } from "@/api";
 import { useAuthStore, normalizeUser } from "@/store";
 import { ROUTES, ROLES } from "@/lib/constants";
-import type { LoginFormValues, RegisterFormValues } from "@/lib/validators";
+import type { AcceptInviteValues, LoginFormValues, RegisterFormValues } from "@/lib/validators";
 
 // ─── Login ────────────────────────────────────────────────────────────────────
 
@@ -62,12 +62,9 @@ export function useRegister() {
         password:  values.password,
       };
 
-      // Route to role-specific endpoint
-      if (values.role === "Teacher") {
-        await usersApi.registerTeacher(payload);
-      } else {
-        await usersApi.registerStudent(payload);
-      }
+      // Students only. Teachers arrive through an invitation, which has its own
+      // page and mutation (useAcceptInvite below).
+      await usersApi.registerStudent(payload);
 
       // Auto-login after registration
       const tokens = await authApi.login({
@@ -120,4 +117,47 @@ export function useLogout() {
       toast.success("Logged out successfully.");
     }
   };
+}
+
+// ─── Accept a teacher invitation ──────────────────────────────────────────────
+
+/**
+ * Redeems an invitation token, then signs the new teacher in.
+ *
+ * Mirrors {@link useRegister}: the account is created and immediately used to sign in,
+ * so the invitee never has to retype credentials they just chose. The email is not sent
+ * — the server takes it from the invitation, so a token cannot create an account for a
+ * different address.
+ */
+export function useAcceptInvite(token: string) {
+  const { setSession } = useAuthStore();
+  const navigate       = useNavigate();
+
+  return useMutation({
+    mutationFn: async (values: AcceptInviteValues) => {
+      await invitationsApi.accept(token, {
+        username:  values.username,
+        firstName: values.firstName,
+        lastName:  values.lastName,
+        password:  values.password,
+      });
+
+      const tokens = await authApi.login({
+        username: values.username,
+        password: values.password,
+      });
+
+      localStorage.setItem("orion_access_token", tokens.access_token);
+      const userInfo = await authApi.getUserInfo();
+
+      return { tokens, userInfo };
+    },
+
+    onSuccess: ({ tokens, userInfo }) => {
+      const user = normalizeUser(userInfo, tokens.access_token);
+      setSession(tokens, user);
+      navigate(ROUTES.DASHBOARD, { replace: true });
+      toast.success(`Welcome to Orion, ${user.firstName}!`);
+    },
+  });
 }

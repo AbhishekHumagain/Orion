@@ -13,6 +13,7 @@ const AppLayout  = lazy(() => import("@/components/layout/AppLayout").then((m) =
 // ─── Auth pages ───────────────────────────────────────────────────────────────
 const LoginPage        = lazy(() => import("@/features/auth/pages/LoginPage").then((m) => ({ default: m.LoginPage })));
 const RegisterPage     = lazy(() => import("@/features/auth/pages/RegisterPage").then((m) => ({ default: m.RegisterPage })));
+const AcceptInvitePage = lazy(() => import("@/features/auth/pages/AcceptInvitePage").then((m) => ({ default: m.AcceptInvitePage })));
 const ForgotPage       = lazy(() => import("@/features/auth/pages/ForgotPasswordPage").then((m) => ({ default: m.ForgotPasswordPage })));
 
 // ─── Dashboard ────────────────────────────────────────────────────────────────
@@ -40,6 +41,7 @@ const ProfilePage = lazy(() => import("@/features/profile/pages/ProfilePage").th
 // ─── Admin ────────────────────────────────────────────────────────────────────
 const AdminDashboardPage = lazy(() => import("@/features/admin/pages/AdminDashboardPage").then((m) => ({ default: m.AdminDashboardPage })));
 const AdminUsersPage     = lazy(() => import("@/features/admin/pages/AdminUsersPage").then((m) => ({ default: m.AdminUsersPage })));
+const AdminInvitationsPage = lazy(() => import("@/features/admin/pages/AdminInvitationsPage").then((m) => ({ default: m.AdminInvitationsPage })));
 const AdminContentPage   = lazy(() => import("@/features/admin/pages/AdminContentPage").then((m) => ({ default: m.AdminContentPage })));
 const AdminFeaturesPage  = lazy(() => import("@/features/admin/pages/AdminFeaturesPage").then((m) => ({ default: m.AdminFeaturesPage })));
 
@@ -49,6 +51,15 @@ const NotFoundPage = lazy(() => import("@/components/shared/NotFound").then((m) 
 // ─── Router ───────────────────────────────────────────────────────────────────
 export const router = createBrowserRouter([
   { path: ROUTES.HOME, element: <Navigate to={ROUTES.DASHBOARD} replace /> },
+
+  // Public, and deliberately outside GuestGuard: an invitation link must render
+  // whoever is holding it, including someone already signed in as another user.
+  {
+    element: <AuthLayout />,
+    children: [
+      { path: ROUTES.INVITE, element: <AcceptInvitePage /> },
+    ],
+  },
 
   // Guest-only (redirects away if already logged in)
   {
@@ -103,6 +114,7 @@ export const router = createBrowserRouter([
             children: [
               { path: ROUTES.ADMIN,          element: <AdminDashboardPage /> },
               { path: ROUTES.ADMIN_USERS,    element: <AdminUsersPage /> },
+              { path: ROUTES.ADMIN_INVITES,  element: <AdminInvitationsPage /> },
               { path: ROUTES.ADMIN_CONTENT,  element: <AdminContentPage /> },
               { path: ROUTES.ADMIN_FEATURES, element: <AdminFeaturesPage /> },
             ],

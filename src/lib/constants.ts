@@ -16,6 +16,9 @@ export const ROUTES = {
   REGISTER: "/register",
   FORGOT:   "/forgot-password",
   RESET:    "/reset-password",
+  // Public: redeeming a teacher invitation. The token is the credential, so this
+  // route must stay outside the authenticated shell.
+  INVITE:   "/invite/:token",
 
   // Core app
   HOME:        "/",
@@ -44,6 +47,7 @@ export const ROUTES = {
   // Admin
   ADMIN:          "/admin",
   ADMIN_USERS:    "/admin/users",
+  ADMIN_INVITES:  "/admin/invitations",
   ADMIN_FEATURES: "/admin/features",
   ADMIN_CONTENT:  "/admin/content",
 } as const;
@@ -66,6 +70,11 @@ export const QK = {
   srs:  { all: ["srs"], detail: (id: string) => ["srs", id] },
   uml:  { all: ["uml"], detail: (id: string) => ["uml", id] },
   wbs:  { all: ["wbs"], detail: (id: string) => ["wbs", id] },
+  profile: { me: ["profile", "me"] },
+  invitations: {
+    all:     (p?: object) => ["invitations", p ?? {}],
+    preview: (token: string) => ["invitations", "preview", token],
+  },
   admin: {
     stats:      ["admin", "stats"],
     activities: (page: number, size: number) => ["admin", "activities", page, size],

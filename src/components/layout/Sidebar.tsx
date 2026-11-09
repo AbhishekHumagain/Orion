@@ -121,6 +121,7 @@ const ADMIN_SECTION: NavSection = {
   items: [
     { kind: "leaf", label: "Dashboard",     path: ROUTES.ADMIN },
     { kind: "leaf", label: "User Management", path: ROUTES.ADMIN_USERS },
+    { kind: "leaf", label: "Teacher Invites", path: ROUTES.ADMIN_INVITES },
     { kind: "leaf", label: "Content",       path: ROUTES.ADMIN_CONTENT },
     { kind: "leaf", label: "Feature Flags", path: ROUTES.ADMIN_FEATURES },
   ],

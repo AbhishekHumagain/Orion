@@ -1,11 +1,23 @@
 import { apiClient, API_ORIGIN } from "./client";
+
+/**
+ * The API's `Result<T>` wrapper. Most endpoints unwrap this before responding; the
+ * file-upload endpoint returns it verbatim.
+ */
+interface ResultEnvelope<T> {
+  success: boolean;
+  data?:   T;
+  error?:  { code?: number; message?: string };
+}
 import type {
   RegisterStudentRequest,
-  RegisterTeacherRequest,
   BoUsersResponse,
 } from "@/types";
 
 // ─── User registration ────────────────────────────────────────────────────────
+// Students only. Teachers are created by redeeming an admin invitation
+// (see invitation.api.ts) — the public teacher endpoint was removed, because an
+// anonymous caller could use it to grant themselves a teaching role.
 
 export const usersApi = {
   /**
@@ -17,17 +29,6 @@ export const usersApi = {
   registerStudent: (body: RegisterStudentRequest) =>
     apiClient
       .post<void>("/users/students", body)
-      .then((r) => r.data),
-
-  /**
-   * POST /api/users/teachers
-   * Register a new teacher account.
-   * Assigns the "Teacher" realm role in Keycloak.
-   * Returns 201 Created on success, 409 if username/email already exists.
-   */
-  registerTeacher: (body: RegisterTeacherRequest) =>
-    apiClient
-      .post<void>("/users/teachers", body)
       .then((r) => r.data),
 };
 
@@ -59,17 +60,29 @@ export const boUsersApi = {
 
 export const fileApi = {
   /**
-   * POST /api/fileupload/uploadimage
-   * Upload an image file (< 1 MB). Returns boolean success.
+   * POST /api/fileupload/UploadImage
+   * Uploads an image (under 1 MB) and resolves to the stored reference.
+   *
+   * This endpoint is the one place that returns the API's `Result<T>` envelope rather
+   * than a bare body, so the reference has to be read out of `data`. (Its
+   * ProducesResponseType says `bool`, which is simply wrong — the handler returns
+   * `Result<string>`.) A failed upload rejects, so callers can treat it like any other
+   * request.
    */
-  uploadImage: (file: File) => {
+  uploadImage: (file: File): Promise<string> => {
     const form = new FormData();
     form.append("file", file);
     return apiClient
-      .post<boolean>("/fileupload/uploadimage", form, {
+      .post<ResultEnvelope<string>>("/fileupload/UploadImage", form, {
         headers: { "Content-Type": "multipart/form-data" },
       })
-      .then((r) => r.data);
+      .then((r) => {
+        const { success, data, error } = r.data;
+        if (!success || !data) {
+          throw new Error(error?.message ?? "The image could not be uploaded.");
+        }
+        return data;
+      });
   },
 
   /**

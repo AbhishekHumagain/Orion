@@ -30,6 +30,7 @@ const ROUTE_LABELS: Record<string, string> = {
   [ROUTES.PROFILE]:            "Profile",
   [ROUTES.ADMIN]:              "Admin",
   [ROUTES.ADMIN_USERS]:        "Users",
+  [ROUTES.ADMIN_INVITES]:      "Teacher Invitations",
   [ROUTES.ADMIN_FEATURES]:     "Feature Flags",
 };
 

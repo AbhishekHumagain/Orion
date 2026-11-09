@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { resolveApiUrl } from "@/api/client";
 import { cn } from "@/lib/utils";
 import { getInitials } from "@/lib/utils";
 
@@ -34,11 +36,22 @@ function getColor(name: string) {
 }
 
 export function Avatar({ name, src, size = "md", className }: AvatarProps) {
-  if (src) {
+  // An image that fails to load falls back to initials rather than leaving a broken
+  // icon — an avatar can disappear while a page is still showing its URL.
+  const [failed, setFailed] = useState(false);
+
+  // A new src deserves a fresh attempt; otherwise one failure would suppress every
+  // later image in the same component instance.
+  useEffect(() => setFailed(false), [src]);
+
+  const resolved = resolveApiUrl(src);
+
+  if (resolved && !failed) {
     return (
       <img
-        src={src}
+        src={resolved}
         alt={name}
+        onError={() => setFailed(true)}
         className={cn("rounded-full object-cover flex-shrink-0", sizeClasses[size], className)}
       />
     );

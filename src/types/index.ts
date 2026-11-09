@@ -7,3 +7,5 @@ export * from "./content.types";
 export * from "./playground.types";
 export * from "./sdlc.types";
 export * from "./admin.types";
+export * from "./invitation.types";
+export * from "./profile.types";

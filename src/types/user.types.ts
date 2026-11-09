@@ -2,7 +2,7 @@ import type { UserRole } from "./auth.types";
 
 // ─── Registration ─────────────────────────────────────────────────────────────
 // POST /api/users/students  →  RegisterStudentRequest
-// POST /api/users/teachers  →  RegisterTeacherRequest
+// POST /api-bo/users/teachers  →  RegisterTeacherRequest (administrators only)
 // Both share the same shape in Static.API
 
 export interface RegisterUserRequest {

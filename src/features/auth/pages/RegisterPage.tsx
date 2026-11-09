@@ -2,16 +2,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link } from "react-router-dom";
 import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import { registerSchema, type RegisterFormValues } from "@/lib/validators";
 import { ROUTES } from "@/lib/constants";
 import { useRegister } from "../hooks/useAuth";
-
-const roleOptions = [
-  { value: "Student", label: "Student — I want to learn" },
-  { value: "Teacher", label: "Teacher — I want to teach" },
-];
 
 export function RegisterPage() {
   const { mutate: register_, isPending } = useRegister();
@@ -24,20 +18,17 @@ export function RegisterPage() {
 
   return (
     <div>
-      <h2 className="heading-3 mb-1">Create account</h2>
+      <h2 className="heading-3 mb-1">Create a student account</h2>
       <p className="body-sm mb-6">Join Orion and start your SE journey.</p>
 
-      <form onSubmit={handleSubmit((v) => register_(v))} className="space-y-4" noValidate>
+      <div className="mb-5 rounded-lg bg-slate-50 border border-slate-200 p-3">
+        <p className="text-sm text-slate-600">
+          Teaching on Orion? Teacher accounts are created from an administrator's
+          invitation — ask yours to send you one, then follow the link in the email.
+        </p>
+      </div>
 
-        {/* Role selector — drives which API endpoint is called */}
-        <Select
-          {...register("role")}
-          label="I am a"
-          options={roleOptions}
-          placeholder="Select your role"
-          error={errors.role?.message}
-          required
-        />
+      <form onSubmit={handleSubmit((v) => register_(v))} className="space-y-4" noValidate>
 
         {/* Name row */}
         <div className="grid grid-cols-2 gap-3">

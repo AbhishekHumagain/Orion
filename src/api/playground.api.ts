@@ -1,4 +1,4 @@
-import { apiClient, BASE_URL } from "./client";
+import { apiClient, API_ORIGIN } from "./client";
 import type {
   ApiResponse,
   ExecuteCodeRequest,
@@ -29,7 +29,7 @@ const PUB = "/playground";
 
 // Admin routes live under /api-bo/playground — use the full backend URL so
 // requests go directly to the API server, consistent with all other apiClient calls.
-const BO = `${BASE_URL}/api-bo/playground`;
+const BO = `${API_ORIGIN}/api-bo/playground`;
 
 export const playgroundApi = {
   // ─── Execute  (Student + Teacher — POST /api/playground/execute) ─────────────

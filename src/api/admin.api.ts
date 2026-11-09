@@ -1,10 +1,10 @@
-import { apiClient, BASE_URL } from "./client";
+import { apiClient, API_ORIGIN } from "./client";
 import type { DashboardStats, ActivityFeedResponse } from "@/types";
 
 // The back-office dashboard lives under /api-bo (not /api), so we pass an
 // absolute URL to override the apiClient's `${BASE_URL}/api` baseURL.
 // The JWT request interceptor still attaches the Bearer token automatically.
-const BO = `${BASE_URL}/api-bo/dashboard`;
+const BO = `${API_ORIGIN}/api-bo/dashboard`;
 
 export const adminApi = {
   /**

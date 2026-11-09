@@ -1,4 +1,4 @@
-import { apiClient, BASE_URL } from "./client";
+import { apiClient, API_ORIGIN } from "./client";
 import type {
   RegisterStudentRequest,
   RegisterTeacherRequest,
@@ -41,7 +41,7 @@ export const boUsersApi = {
    */
   getAll: () =>
     apiClient
-      .get<BoUsersResponse>(`${BASE_URL}/api-bo/users`)
+      .get<BoUsersResponse>(`${API_ORIGIN}/api-bo/users`)
       .then((r) => r.data),
 
   /**
@@ -51,7 +51,7 @@ export const boUsersApi = {
    */
   delete: (userId: string) =>
     apiClient
-      .delete<void>(`${BASE_URL}/api-bo/users/${userId}`)
+      .delete<void>(`${API_ORIGIN}/api-bo/users/${userId}`)
       .then((r) => r.data),
 };
 

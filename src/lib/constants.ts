@@ -71,6 +71,7 @@ export const QK = {
   uml:  { all: ["uml"], detail: (id: string) => ["uml", id] },
   wbs:  { all: ["wbs"], detail: (id: string) => ["wbs", id] },
   profile: { me: ["profile", "me"] },
+  notifications: { all: (p?: object) => ["notifications", p ?? {}] },
   invitations: {
     all:     (p?: object) => ["invitations", p ?? {}],
     preview: (token: string) => ["invitations", "preview", token],

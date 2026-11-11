@@ -2,7 +2,6 @@ import { useState, Fragment } from "react";
 import {
   Bars3Icon,
   MagnifyingGlassIcon,
-  BellIcon,
   UserCircleIcon,
   ArrowRightOnRectangleIcon,
   Cog6ToothIcon,
@@ -13,6 +12,7 @@ import { useUIStore, useAuthStore } from "@/store";
 import { Avatar } from "@/components/ui/Avatar";
 import { useLogout } from "@/features/auth/hooks/useAuth";
 import { ROUTES } from "@/lib/constants";
+import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { cn } from "@/lib/utils";
 
 // ─── Breadcrumb label map ─────────────────────────────────────────────────────
@@ -85,14 +85,8 @@ export function Header() {
       {/* ── Right actions ────────────────────────────────────────────────── */}
       <div className="flex items-center gap-2 ml-auto">
 
-        {/* Notification bell */}
-        <button
-          className="relative p-2 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors"
-          aria-label="Notifications"
-        >
-          <BellIcon className="w-5 h-5" />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-error rounded-full ring-2 ring-white" />
-        </button>
+        {/* Notification bell — badge reflects real unread count */}
+        <NotificationBell />
 
         {/* ── Profile dropdown ─────────────────────────────────────────── */}
         {user && (

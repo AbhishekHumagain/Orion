@@ -5,9 +5,14 @@ import { Header } from "./Header";
 import { Spinner } from "@/components/ui/Spinner";
 import { useUIStore } from "@/store";
 import { cn } from "@/lib/utils";
+import { useNotificationStream } from "@/features/notifications/hooks/useNotifications";
 
 export function AppLayout() {
   const { sidebarOpen, setSidebarOpen } = useUIStore();
+
+  // One connection for the whole authenticated shell. Mounted here rather than in the
+  // bell so it survives the dropdown closing, and so a single socket serves every page.
+  useNotificationStream();
 
   return (
     <div className="flex h-screen overflow-hidden bg-surface-muted">

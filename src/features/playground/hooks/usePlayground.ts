@@ -28,6 +28,9 @@ export const playgroundKeys = {
     ["playground", "lessons", category, asTeacher] as const,
   lesson:  (id: string, asTeacher: boolean) =>
     ["playground", "lesson", id, asTeacher] as const,
+  allLessons:  (asTeacher: boolean) => ["playground", "lessons", "all", asTeacher] as const,
+  allProgress: ["playground", "progress", "all"] as const,
+  analytics:   ["playground", "analytics"] as const,
 };
 
 /** Pulls a readable message out of an API ProblemDetails / validation response. */
@@ -86,6 +89,41 @@ export function useLessons(category: PlaygroundCategory, asTeacher: boolean) {
       : playgroundApi.getLessons(category),
     select:    normalizeLessons,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+/** Every subject's lessons in one request — for pages that span subjects. */
+export function useAllLessons(asTeacher: boolean) {
+  return useQuery({
+    queryKey:  playgroundKeys.allLessons(asTeacher),
+    queryFn:   () => asTeacher
+      ? playgroundApi.getLessonsForEdit()
+      : playgroundApi.getLessons(),
+    select:    normalizeLessons,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+/**
+ * Ids of the lessons the signed-in user has completed, across all subjects.
+ * The progress endpoint is for students and teachers, so admins skip it.
+ */
+export function useCompletedLessonIds(enabled: boolean) {
+  return useQuery({
+    queryKey:  playgroundKeys.allProgress,
+    queryFn:   () => playgroundApi.getProgress(),
+    select:    (rows) => new Set(rows.filter((p) => p.isComplete).map((p) => p.lessonId)),
+    staleTime: 30 * 1000,
+    enabled,
+  });
+}
+
+/** Student progress across every lesson (teachers and admins). */
+export function usePlaygroundAnalytics() {
+  return useQuery({
+    queryKey:  playgroundKeys.analytics,
+    queryFn:   () => playgroundApi.getAnalytics(),
+    staleTime: 60 * 1000,
   });
 }
 

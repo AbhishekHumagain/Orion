@@ -4,7 +4,6 @@ import {
   CodeBracketIcon,
   BookOpenIcon,
   ChevronRightIcon,
-  ClipboardDocumentListIcon,
   PresentationChartBarIcon,
   CubeIcon,
   ArrowTopRightOnSquareIcon,
@@ -17,7 +16,8 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
-import { useDashboardContent } from "../hooks/useDashboardData";
+import { PLAYGROUND_CATEGORIES, categoryLabel, lessonPath } from "@/features/playground/categories";
+import { useAllLessons, useCompletedLessonIds } from "@/features/playground/hooks/usePlayground";
 import { useSrsDocuments } from "@/features/sdlc/hooks/useSrs";
 import { useUmlDiagrams } from "@/features/sdlc/hooks/useUml";
 import { useWbsDocuments } from "@/features/sdlc/hooks/useWbs";
@@ -149,20 +149,12 @@ function PlaygroundCard({
   );
 }
 
-// ─── Content type icon ────────────────────────────────────────────────────────
-
-function ContentTypeIcon({ type }: { type: string }) {
-  const map: Record<string, React.ReactNode> = {
-    lesson:        <BookOpenIcon className="w-3.5 h-3.5 text-blue-600" />,
-    quiz:          <ClipboardDocumentListIcon className="w-3.5 h-3.5 text-amber-600" />,
-    playground:    <CodeBracketIcon className="w-3.5 h-3.5 text-violet-600" />,
-    "srs-builder": <DocumentTextIcon className="w-3.5 h-3.5 text-emerald-600" />,
-    "uml-editor":  <PresentationChartBarIcon className="w-3.5 h-3.5 text-primary-700" />,
-    "wbs-planner": <RectangleStackIcon className="w-3.5 h-3.5 text-indigo-600" />,
-    reading:       <BookOpenIcon className="w-3.5 h-3.5 text-slate-600" />,
-  };
-  return <>{map[type] ?? <DocumentTextIcon className="w-3.5 h-3.5 text-slate-500" />}</>;
-}
+// The three subjects featured on the dashboard; the rest are one click away on the index.
+const FEATURED_SUBJECTS: { icon: React.ReactNode; accent: string }[] = [
+  { icon: <CubeIcon />,        accent: "bg-primary-800" },
+  { icon: <SparklesIcon />,    accent: "bg-teal-700" },
+  { icon: <CodeBracketIcon />, accent: "bg-violet-700" },
+];
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
@@ -170,13 +162,18 @@ export function StudentDashboard() {
   const user     = useAuthStore((s) => s.user);
   const navigate = useNavigate();
 
-  const { data: content  = [], isLoading: loadingContent } = useDashboardContent();
+  // Students only ever receive published lessons.
+  const { data: lessons  = [], isLoading: loadingLessons } = useAllLessons(false);
+  const { data: completed } = useCompletedLessonIds(true);
   const { data: srsDocs  = [], isLoading: loadingSrs     } = useSrsDocuments();
   const { data: umlDiags = [], isLoading: loadingUml     } = useUmlDiagrams();
   const { data: wbsDocs  = [], isLoading: loadingWbs     } = useWbsDocuments();
 
   const sdlcTotal        = srsDocs.length + umlDiags.length + wbsDocs.length;
-  const publishedContent = content.filter((c) => c.isPublished);
+  // Lessons still to do come first, so the list always offers a next step.
+  const nextLessons      = [...lessons]
+    .sort((a, b) => Number(!!completed?.has(a.id)) - Number(!!completed?.has(b.id)))
+    .slice(0, 6);
 
   const recentSrs = srsDocs.length  > 0 ? srsDocs[0].title  : null;
   const recentUml = umlDiags.length > 0 ? umlDiags[0].title : null;
@@ -215,8 +212,8 @@ export function StudentDashboard() {
           {/* Quick-nav pills */}
           <div className="flex flex-wrap gap-2 mt-4">
             {[
-              { label: "Content",    route: ROUTES.CONTENT },
-              { label: "Playground", route: ROUTES.PLAYGROUND },
+              { label: "Programming Concepts", route: ROUTES.PLAYGROUND },
+              { label: "Content Library",      route: ROUTES.CONTENT },
               { label: "SRS",        route: ROUTES.SRS },
               { label: "UML",        route: ROUTES.UML },
               { label: "WBS",        route: ROUTES.WBS },
@@ -264,13 +261,13 @@ export function StudentDashboard() {
           onClick={() => navigate(ROUTES.WBS)}
         />
         <StatCard
-          label="Content Available"
-          value={loadingContent ? "…" : publishedContent.length}
+          label="Lessons Available"
+          value={loadingLessons ? "…" : lessons.length}
           icon={<BookOpenIcon />}
           color="text-primary-800"
           bgColor="bg-primary-100"
-          loading={loadingContent}
-          onClick={() => navigate(ROUTES.CONTENT)}
+          loading={loadingLessons}
+          onClick={() => navigate(ROUTES.PLAYGROUND)}
         />
       </div>
 
@@ -316,16 +313,16 @@ export function StudentDashboard() {
         </div>
       </div>
 
-      {/* ── Content library preview ──────────────────────────────────────── */}
+      {/* ── Lessons preview ──────────────────────────────────────────────── */}
       <Card variant="bordered">
         <Card.Header>
-          <Card.Title>Available Content</Card.Title>
+          <Card.Title>Lessons for You</Card.Title>
           <Button size="sm" variant="outline" onClick={() => navigate(ROUTES.CONTENT)}>
             Browse all
           </Button>
         </Card.Header>
 
-        {loadingContent ? (
+        {loadingLessons ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {[1, 2, 3].map((i) => (
               <div key={i} className="p-3 rounded-lg border border-surface-border space-y-2">
@@ -335,29 +332,30 @@ export function StudentDashboard() {
               </div>
             ))}
           </div>
-        ) : publishedContent.length === 0 ? (
+        ) : nextLessons.length === 0 ? (
           <div className="flex flex-col items-center py-10 text-center">
             <BookOpenIcon className="w-9 h-9 text-slate-300 mb-3" />
-            <p className="text-sm text-slate-500">No content has been published yet.</p>
+            <p className="text-sm text-slate-500">No lessons have been published yet.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {publishedContent.slice(0, 6).map((item) => (
+            {nextLessons.map((lesson) => (
               <button
-                key={item.id}
+                key={lesson.id}
                 className="group text-left p-3 rounded-lg border border-surface-border hover:border-primary-300 hover:bg-primary-50/30 transition-all duration-150"
-                onClick={() => navigate(`/content/${item.id}`)}
+                onClick={() => navigate(lessonPath(lesson.category, lesson.id))}
               >
                 <div className="flex items-center gap-2 mb-1.5">
-                  <ContentTypeIcon type={item.type} />
-                  <Badge variant="default" size="sm">
-                    {item.type.replace(/-/g, " ")}
-                  </Badge>
+                  <BookOpenIcon className="w-3.5 h-3.5 text-primary-700" />
+                  <Badge variant="default" size="sm">{categoryLabel(lesson.category)}</Badge>
+                  {completed?.has(lesson.id) && <Badge variant="success" size="sm">Completed</Badge>}
                 </div>
                 <p className="text-sm font-medium text-slate-800 truncate group-hover:text-primary-800 transition-colors">
-                  {item.title}
+                  {lesson.title}
                 </p>
-                <p className="text-xs text-slate-500 mt-0.5">{item.estimatedMinutes} min</p>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {lesson.difficulty} · {lesson.estimatedMinutes} min
+                </p>
               </button>
             ))}
           </div>
@@ -367,33 +365,22 @@ export function StudentDashboard() {
       {/* ── Playground ───────────────────────────────────────────────────── */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base font-semibold text-slate-900">Playground</h3>
+          <h3 className="text-base font-semibold text-slate-900">Programming Concepts</h3>
           <Button size="sm" variant="outline" onClick={() => navigate(ROUTES.PLAYGROUND)}>
-            All topics
+            All {PLAYGROUND_CATEGORIES.length} subjects
           </Button>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <PlaygroundCard
-            label="OOP Concepts"
-            description="Practice classes, inheritance, polymorphism and encapsulation in Java."
-            route={ROUTES.PLAYGROUND_OOP}
-            icon={<CubeIcon />}
-            accent="bg-primary-800"
-          />
-          <PlaygroundCard
-            label="SOLID Principles"
-            description="Explore single responsibility, open/closed, and more design rules."
-            route={ROUTES.PLAYGROUND_SOLID}
-            icon={<SparklesIcon />}
-            accent="bg-teal-700"
-          />
-          <PlaygroundCard
-            label="Design Patterns"
-            description="Hands-on examples of Gang of Four patterns with live code execution."
-            route={ROUTES.PLAYGROUND_PATTERNS}
-            icon={<CodeBracketIcon />}
-            accent="bg-violet-700"
-          />
+          {PLAYGROUND_CATEGORIES.slice(0, FEATURED_SUBJECTS.length).map((c, i) => (
+            <PlaygroundCard
+              key={c.category}
+              label={c.label}
+              description={c.description}
+              route={c.path}
+              icon={FEATURED_SUBJECTS[i].icon}
+              accent={FEATURED_SUBJECTS[i].accent}
+            />
+          ))}
         </div>
       </div>
 

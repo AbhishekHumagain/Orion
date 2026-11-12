@@ -20,8 +20,10 @@ const ForgotPage       = lazy(() => import("@/features/auth/pages/ForgotPassword
 const DashboardPage    = lazy(() => import("@/features/dashboard/pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
 
 // ─── Content ──────────────────────────────────────────────────────────────────
-const ContentPage       = lazy(() => import("@/features/content/pages/ContentPage").then((m) => ({ default: m.ContentPage })));
-const ContentDetailPage = lazy(() => import("@/features/content/pages/ContentDetailPage").then((m) => ({ default: m.ContentDetailPage })));
+const ContentPage = lazy(() => import("@/features/content/pages/ContentPage").then((m) => ({ default: m.ContentPage })));
+
+// ─── Analytics ────────────────────────────────────────────────────────────────
+const AnalyticsPage = lazy(() => import("@/features/analytics/pages/AnalyticsPage").then((m) => ({ default: m.AnalyticsPage })));
 
 // ─── Playground ───────────────────────────────────────────────────────────────
 const PlaygroundPage         = lazy(() => import("@/features/playground/pages/PlaygroundPage").then((m) => ({ default: m.PlaygroundPage })));
@@ -89,11 +91,10 @@ export const router = createBrowserRouter([
           // Profile
           { path: ROUTES.PROFILE, element: <ProfilePage /> },
 
-          // Content
-          { path: ROUTES.CONTENT,        element: <ContentPage /> },
-          { path: ROUTES.CONTENT_DETAIL, element: <ContentDetailPage /> },
+          // Content Library
+          { path: ROUTES.CONTENT, element: <ContentPage /> },
 
-          // Programming Concepts — one page, one route per subject
+          // Programming Concepts — an index, then one route per subject
           { path: ROUTES.PLAYGROUND, element: <PlaygroundPage /> },
           ...PLAYGROUND_CATEGORIES.map((c) => ({
             path:    c.path,
@@ -107,6 +108,14 @@ export const router = createBrowserRouter([
 
           // Chat
           { path: ROUTES.CHAT, element: <ChatPage /> },
+
+          // Student progress — for the people who teach
+          {
+            element: <RoleGuard allowedRoles={["Teacher", "SuperAdmin"]} />,
+            children: [
+              { path: ROUTES.ANALYTICS, element: <AnalyticsPage /> },
+            ],
+          },
 
           // Admin-only
           {

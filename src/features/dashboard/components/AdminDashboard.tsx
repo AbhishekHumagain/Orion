@@ -160,10 +160,16 @@ export function AdminDashboard() {
               Manage Users
             </button>
             <button
-              onClick={() => navigate(ROUTES.ADMIN_CONTENT)}
+              onClick={() => navigate(ROUTES.CONTENT)}
               className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/15 hover:bg-white/25 transition-colors border border-white/20"
             >
-              Content
+              Content Library
+            </button>
+            <button
+              onClick={() => navigate(ROUTES.ANALYTICS)}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/15 hover:bg-white/25 transition-colors border border-white/20"
+            >
+              Analytics
             </button>
           </div>
         </div>
@@ -210,9 +216,19 @@ export function AdminDashboard() {
         <Card variant="bordered" className="lg:col-span-2">
           <Card.Header>
             <Card.Title>Content by Feature</Card.Title>
-            <Badge variant="default" size="md">
-              {c?.total ?? 0} total · {c?.published ?? 0} published
-            </Badge>
+            <div className="flex items-center gap-2">
+              <Badge variant="default" size="md">
+                {c?.total ?? 0} total · {c?.published ?? 0} published
+              </Badge>
+              <Button
+                size="sm"
+                variant="outline"
+                rightIcon={<ChevronRightIcon className="w-3.5 h-3.5" />}
+                onClick={() => navigate(ROUTES.CONTENT)}
+              >
+                Browse
+              </Button>
+            </div>
           </Card.Header>
           {loadingStats ? (
             <div className="space-y-2">
@@ -261,8 +277,13 @@ export function AdminDashboard() {
       <Card variant="bordered">
         <Card.Header>
           <Card.Title>Recent Activity</Card.Title>
-          <Button size="sm" variant="outline" onClick={() => navigate(ROUTES.ADMIN_USERS)}>
-            Users <ChevronRightIcon className="w-3.5 h-3.5" />
+          <Button
+            size="sm"
+            variant="outline"
+            rightIcon={<ChevronRightIcon className="w-3.5 h-3.5" />}
+            onClick={() => navigate(ROUTES.ADMIN_USERS)}
+          >
+            Users
           </Button>
         </Card.Header>
         {loadingFeed ? (

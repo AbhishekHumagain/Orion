@@ -13,16 +13,17 @@ import { Avatar } from "@/components/ui/Avatar";
 import { useLogout } from "@/features/auth/hooks/useAuth";
 import { ROUTES } from "@/lib/constants";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
+import { PLAYGROUND_CATEGORIES } from "@/features/playground/categories";
 import { cn } from "@/lib/utils";
 
 // ─── Breadcrumb label map ─────────────────────────────────────────────────────
 const ROUTE_LABELS: Record<string, string> = {
   [ROUTES.DASHBOARD]:          "Dashboard",
-  [ROUTES.CONTENT]:            "Content",
-  [ROUTES.PLAYGROUND]:         "Code Playground",
-  [ROUTES.PLAYGROUND_OOP]:     "OOP",
-  [ROUTES.PLAYGROUND_SOLID]:   "SOLID Principles",
-  [ROUTES.PLAYGROUND_PATTERNS]:"Design Patterns",
+  [ROUTES.CONTENT]:            "Content Library",
+  [ROUTES.PLAYGROUND]:         "Programming Concepts",
+  // Every subject, so a new one in the catalogue gets its title without a change here.
+  ...Object.fromEntries(PLAYGROUND_CATEGORIES.map((c) => [c.path, c.label])),
+  [ROUTES.ANALYTICS]:          "Analytics",
   [ROUTES.UML]:                "UML Editor",
   [ROUTES.SRS]:                "SRS Builder",
   [ROUTES.WBS]:                "WBS Planner",
@@ -31,6 +32,7 @@ const ROUTE_LABELS: Record<string, string> = {
   [ROUTES.ADMIN]:              "Admin",
   [ROUTES.ADMIN_USERS]:        "Users",
   [ROUTES.ADMIN_INVITES]:      "Teacher Invitations",
+  [ROUTES.ADMIN_CONTENT]:      "Content Moderation",
   [ROUTES.ADMIN_FEATURES]:     "Feature Flags",
 };
 
@@ -64,14 +66,24 @@ export function Header() {
       </h1>
 
       {/* ── Search bar ───────────────────────────────────────────────────── */}
-      <div className="flex-1 max-w-md mx-auto">
+      <form
+        role="search"
+        className="flex-1 max-w-md mx-auto"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const q = search.trim();
+          navigate(q ? `${ROUTES.CONTENT}?q=${encodeURIComponent(q)}` : ROUTES.CONTENT);
+          setSearch("");
+        }}
+      >
         <div className="relative">
           <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search anything here..."
+            aria-label="Search lessons and documents"
+            placeholder="Search lessons and documents…"
             className={[
               "w-full h-9 pl-9 pr-4 rounded-lg border border-surface-border bg-surface-subtle",
               "text-sm text-slate-700 placeholder:text-slate-400",
@@ -80,7 +92,7 @@ export function Header() {
             ].join(" ")}
           />
         </div>
-      </div>
+      </form>
 
       {/* ── Right actions ────────────────────────────────────────────────── */}
       <div className="flex items-center gap-2 ml-auto">

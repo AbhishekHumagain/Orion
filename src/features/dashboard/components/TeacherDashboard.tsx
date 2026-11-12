@@ -249,7 +249,7 @@ export function TeacherDashboard() {
               {getGreeting()}, {user?.firstName}!
             </h1>
             <p className="text-primary-200 text-sm mt-1">
-              Manage and publish your SDLC content for students.
+              Manage and publish your lessons and SDLC content for students.
             </p>
           </div>
           <div className="hidden sm:flex items-center gap-3 flex-shrink-0">
@@ -270,9 +270,10 @@ export function TeacherDashboard() {
             { label: "SRS Builder",  route: ROUTES.SRS },
             { label: "UML Editor",   route: ROUTES.UML },
             { label: "WBS Planner",  route: ROUTES.WBS },
-            { label: "Content",      route: ROUTES.CONTENT },
-            { label: "Playground",   route: ROUTES.PLAYGROUND },
-            { label: "Chat",         route: ROUTES.CHAT },
+            { label: "Programming Concepts", route: ROUTES.PLAYGROUND },
+            { label: "Content Library",      route: ROUTES.CONTENT },
+            { label: "Analytics",            route: ROUTES.ANALYTICS },
+            { label: "Chat",                 route: ROUTES.CHAT },
           ].map(({ label, route }) => (
             <button
               key={route}
@@ -356,14 +357,14 @@ export function TeacherDashboard() {
               onClick={() => navigate(ROUTES.CONTENT)}
             />
             <QuickAction
-              label="Playground"
+              label="Programming Concepts"
               icon={<CodeBracketIcon />}
               onClick={() => navigate(ROUTES.PLAYGROUND)}
             />
             <QuickAction
               label="Analytics"
               icon={<ChartBarIcon />}
-              onClick={() => navigate("/analytics")}
+              onClick={() => navigate(ROUTES.ANALYTICS)}
             />
           </div>
 

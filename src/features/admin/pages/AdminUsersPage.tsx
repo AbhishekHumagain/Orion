@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { MagnifyingGlassIcon, TrashIcon, UsersIcon } from "@heroicons/react/24/outline";
 import { Card } from "@/components/ui/Card";
 import { Table } from "@/components/ui/Table";
@@ -30,7 +31,10 @@ export function AdminUsersPage() {
   const { data, isLoading } = useBoUsers();
   const deleteUser = useDeleteUser();
 
-  const [search, setSearch] = useState("");
+  // A user picked in global search arrives as ?q=<name>.
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(() => params.get("q") ?? "");
+  useEffect(() => { setSearch(params.get("q") ?? ""); }, [params]);
   const [target, setTarget] = useState<KeycloakUser | null>(null);
 
   const users = data?.data ?? [];
@@ -39,7 +43,7 @@ export function AdminUsersPage() {
     const q = search.trim().toLowerCase();
     if (!q) return users;
     return users.filter((u) =>
-      [u.username, u.email, u.firstName, u.lastName]
+      [u.username, u.email, u.firstName, u.lastName, fullName(u)]
         .filter(Boolean)
         .some((v) => v!.toLowerCase().includes(q))
     );

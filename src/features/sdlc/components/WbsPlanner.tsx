@@ -35,6 +35,7 @@ import {
   useUpdateWbsNodePositions,
   useSetWbsVisibility,
 } from "../hooks/useWbs";
+import { useOpenDocFromUrl } from "../hooks/useOpenDocFromUrl";
 import type {
   WbsNode,
   WbsDocumentSummary,
@@ -787,6 +788,8 @@ export function WbsPlanner() {
 
   // Track whether the RF canvas has been initialised for this doc to avoid resetting on refetch
   const docIdRef = useRef<string | null>(null);
+
+  useOpenDocFromUrl((id) => { setSelectedDocId(id); setSelectedNodeId(null); docIdRef.current = null; });
 
   // Rebuild RF elements when document changes identity
   useEffect(() => {

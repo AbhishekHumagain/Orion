@@ -47,8 +47,8 @@ const KINDS: Record<Kind, { label: string; plural: string; icon: ElementType; ch
 
 type SdlcDoc = { id: string; title: string; description?: string; isPublished?: boolean; isTeacherContent?: boolean };
 
-/** The SDLC tools open on their own list, so a document links to its tool. */
-function fromDocs(kind: Exclude<Kind, "lesson">, to: string, docs: SdlcDoc[], isStaff: boolean): LibraryItem[] {
+/** A document opens inside its tool, which selects it from the `doc` parameter. */
+function fromDocs(kind: Exclude<Kind, "lesson">, tool: string, docs: SdlcDoc[], isStaff: boolean): LibraryItem[] {
   return docs.map((d) => ({
     key:         `${kind}-${d.id}`,
     kind,
@@ -57,7 +57,7 @@ function fromDocs(kind: Exclude<Kind, "lesson">, to: string, docs: SdlcDoc[], is
     isPublished: !!d.isPublished,
     fromTeacher: !isStaff && !!d.isTeacherContent,
     completed:   false,
-    to,
+    to:          `${tool}?doc=${d.id}`,
   }));
 }
 

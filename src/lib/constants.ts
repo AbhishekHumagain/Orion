@@ -25,16 +25,15 @@ export const ROUTES = {
   DASHBOARD:   "/dashboard",
   PROFILE:     "/profile",
 
-  // Content
-  CONTENT:        "/content",
-  CONTENT_DETAIL: "/content/:id",
+  // Content Library — everything the user can open, in one list
+  CONTENT: "/content",
 
-  // Programming Concepts — individual subjects come from
-  // features/playground/categories.ts
-  PLAYGROUND:          "/playground",
-  PLAYGROUND_OOP:      "/playground/oop",
-  PLAYGROUND_SOLID:    "/playground/solid",
-  PLAYGROUND_PATTERNS: "/playground/design-patterns",
+  // Programming Concepts — the index of subjects. Each subject's own route
+  // comes from features/playground/categories.ts
+  PLAYGROUND: "/playground",
+
+  // Student progress, for teachers and admins
+  ANALYTICS: "/analytics",
 
   // SDLC tools
   SRS: "/sdlc/srs",

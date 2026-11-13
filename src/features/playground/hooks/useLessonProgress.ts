@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { playgroundApi } from "@/api";
 import type { LessonProgressResponse, LessonStep, PlaygroundCategory, QuizAnswerResult } from "@/types";
-import { apiErrorMessage } from "./usePlayground";
+import { apiErrorMessage, playgroundKeys } from "./usePlayground";
 
 /**
  * The signed-in user's learning progress, stored on the server so it follows them
@@ -44,7 +44,11 @@ export function useLessonProgress(category: PlaygroundCategory) {
 
   const byLesson = useMemo(() => new Map((data ?? []).map((p) => [p.lessonId, p])), [data]);
 
-  const refresh = useCallback(() => qc.invalidateQueries({ queryKey: key }),
+  const refresh = useCallback(() => {
+    // The cross-subject summary (index page, dashboard) reads the same rows.
+    qc.invalidateQueries({ queryKey: playgroundKeys.allProgress });
+    return qc.invalidateQueries({ queryKey: key });
+  },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [qc, category]);
 

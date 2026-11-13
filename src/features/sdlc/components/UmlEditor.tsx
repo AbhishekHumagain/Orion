@@ -13,6 +13,7 @@ import {
   useDeleteUmlDiagram,
   useSetUmlVisibility,
 } from "../hooks/useUml";
+import { useOpenDocFromUrl } from "../hooks/useOpenDocFromUrl";
 import type { UmlDiagramType } from "@/types";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -723,6 +724,8 @@ export function UmlEditor() {
     setSelectedId(id);
     setSvgContent("");
   };
+
+  useOpenDocFromUrl(handleSelectDiagram);
 
   const handleBeforeMount = useCallback((monaco: Monaco) => {
     registerPlantUmlLanguage(monaco);

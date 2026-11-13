@@ -28,6 +28,7 @@ import {
   useDeleteSrsSection,
   useSetSrsVisibility,
 } from "../hooks/useSrs";
+import { useOpenDocFromUrl } from "../hooks/useOpenDocFromUrl";
 import type {
   SrsDocumentSummary,
   SrsSection,
@@ -1019,6 +1020,8 @@ export function SrsEditor() {
     setSelectedDocId(id);
     setActiveSectionId(null);
   };
+
+  useOpenDocFromUrl(handleSelectDoc);
 
   const handleMetaUpdate = useCallback(
     (field: "title" | "status" | "version", value: string) => {

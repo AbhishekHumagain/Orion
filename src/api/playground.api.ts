@@ -8,6 +8,7 @@ import type {
   PlaygroundCategory,
   PlaygroundLesson,
   PlaygroundLessonDetail,
+  PlaygroundAnalytics,
   CreateLessonRequest,
   UpdateLessonRequest,
   ContentBlockRequest,
@@ -39,7 +40,8 @@ export const playgroundApi = {
       .then((r) => r.data),
 
   // ─── Lessons — read  (Student + Teacher) ─────────────────────────────────────
-  getLessons: (category: PlaygroundCategory) =>
+  // Leaving the category out returns every subject's lessons in one request.
+  getLessons: (category?: PlaygroundCategory) =>
     apiClient
       .get<PlaygroundLesson[]>(`${PUB}/lessons`, { params: { category } })
       .then((r) => r.data),
@@ -66,7 +68,7 @@ export const playgroundApi = {
       .then((r) => r.data),
 
   // ─── Progress (saved per user on the server) ────────────────────────────────
-  getProgress: (category: PlaygroundCategory) =>
+  getProgress: (category?: PlaygroundCategory) =>
     apiClient
       .get<LessonProgressResponse[]>(`${PUB}/progress`, { params: { category } })
       .then((r) => r.data),
@@ -78,7 +80,7 @@ export const playgroundApi = {
     apiClient.delete<void>(`${PUB}/progress/${lessonId}/quiz`).then((r) => r.data),
 
   // ─── Lessons — teacher view (includes drafts, solutions and quiz answers) ───
-  getLessonsForEdit: (category: PlaygroundCategory) =>
+  getLessonsForEdit: (category?: PlaygroundCategory) =>
     apiClient
       .get<PlaygroundLesson[]>(`${BO}/lessons`, { params: { category } })
       .then((r) => r.data),
@@ -87,6 +89,10 @@ export const playgroundApi = {
     apiClient
       .get<PlaygroundLessonDetail>(`${BO}/lessons/${lessonId}`)
       .then((r) => r.data),
+
+  // ─── Analytics — how students are progressing (Teacher / SuperAdmin) ────────
+  getAnalytics: () =>
+    apiClient.get<PlaygroundAnalytics>(`${BO}/analytics`).then((r) => r.data),
 
   // ─── Lessons — create  (Teacher / SuperAdmin — POST /api-bo/playground/lessons)
   createLesson: (body: CreateLessonRequest) =>

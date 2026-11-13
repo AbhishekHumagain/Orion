@@ -263,6 +263,28 @@ export interface LessonProgressResponse {
   isComplete:       boolean;
 }
 
+/** GET /api-bo/playground/analytics — student progress, staff excluded. */
+export interface PlaygroundAnalytics {
+  /** Students who have opened at least one lesson. */
+  learners:         number;
+  lessonsStarted:   number;
+  lessonsCompleted: number;
+  quizAnswers:      number;
+  quizCorrect:      number;
+  lessons:          LessonAnalytics[];
+}
+
+export interface LessonAnalytics {
+  lessonId:    string;
+  title:       string;
+  category:    PlaygroundCategory;
+  isPublished: boolean;
+  started:     number;
+  completed:   number;
+  quizAnswers: number;
+  quizCorrect: number;
+}
+
 export interface PlaygroundLessonDetail extends PlaygroundLesson {
   codeExamples:  PlaygroundCodeExample[];
   contentBlocks: ContentBlock[];

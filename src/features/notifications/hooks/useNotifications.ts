@@ -2,7 +2,8 @@ import { useEffect, useRef } from "react";
 import { HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection } from "@microsoft/signalr";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notificationsApi } from "@/api";
-import { API_ORIGIN, TOKEN_KEY } from "@/api/client";
+import { API_ORIGIN } from "@/api/client";
+import { getFreshAccessToken } from "@/api/session";
 import { QK } from "@/lib/constants";
 import { useAuthStore } from "@/store";
 import type { NotificationPage, RealtimeNotification } from "@/types";
@@ -76,9 +77,9 @@ export function useNotificationStream() {
 
     const connection = new HubConnectionBuilder()
       .withUrl(`${API_ORIGIN}/hubs/notifications`, {
-        // Read per attempt rather than captured once, so a token refreshed in the
-        // meantime is used when reconnecting.
-        accessTokenFactory: () => localStorage.getItem(TOKEN_KEY) ?? "",
+        // Asked for on every connection attempt, and renewed first if it is about to
+        // expire — a reconnect hours into a session must not present a stale token.
+        accessTokenFactory: () => getFreshAccessToken().then((token) => token ?? "", () => ""),
       })
       .withAutomaticReconnect()
       .configureLogging(LogLevel.Warning)

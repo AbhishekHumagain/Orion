@@ -1,18 +1,16 @@
 import axios, { AxiosError, type AxiosInstance } from "axios";
 import type { ProblemDetails } from "@/types";
+import { BASE_URL, API_ORIGIN, TIMEOUT } from "./config";
+import {
+  TOKEN_KEY,
+  REFRESH_KEY,
+  getAccessToken,
+  getFreshAccessToken,
+  refreshSession,
+} from "./session";
 
-export const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "https://localhost:7047").replace(/\/+$/, "");
-
-/**
- * Always-absolute API origin, for the routes that must bypass `apiClient`'s baseURL.
- *
- * BASE_URL is deliberately empty in deployments where the app and the API share an
- * origin behind a proxy. That makes `${BASE_URL}/api-bo/...` a RELATIVE url, which
- * axios then joins onto this client's `${BASE_URL}/api` baseURL — producing
- * /api/api-bo/... and a 404. Anchoring to the page origin keeps those urls absolute,
- * so axios leaves them untouched. Locally BASE_URL is already absolute and wins.
- */
-export const API_ORIGIN = BASE_URL || window.location.origin;
+// Re-exported so existing imports from "@/api/client" keep working.
+export { BASE_URL, API_ORIGIN, TOKEN_KEY, REFRESH_KEY };
 
 /**
  * Resolves a URL that may be an API-relative path.
@@ -27,11 +25,6 @@ export function resolveApiUrl(url?: string | null): string | undefined {
   if (!url) return undefined;
   return url.startsWith("/") ? `${API_ORIGIN}${url}` : url;
 }
-const TIMEOUT  = Number(import.meta.env.VITE_API_TIMEOUT ?? 10_000);
-
-// ─── Storage keys ─────────────────────────────────────────────────────────────
-export const TOKEN_KEY   = "orion_access_token";
-export const REFRESH_KEY = "orion_refresh_token";
 
 // ─── Axios instance ───────────────────────────────────────────────────────────
 export const apiClient: AxiosInstance = axios.create({
@@ -40,26 +33,31 @@ export const apiClient: AxiosInstance = axios.create({
   headers: { "Content-Type": "application/json" },
 });
 
-// ─── Request interceptor — attach JWT ────────────────────────────────────────
-apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem(TOKEN_KEY);
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+// ─── Request interceptor — attach a JWT that is still good ───────────────────
+// Signing in and refreshing are how a token is obtained, so they never wait for
+// one, and a 401 from them is an answer rather than a stale token.
+const TOKEN_ENDPOINTS = ["/auth/login", "/auth/refresh", "/auth/google"];
+const obtainsToken = (url?: string) => TOKEN_ENDPOINTS.some((path) => url?.startsWith(path));
+
+apiClient.interceptors.request.use(async (config) => {
+  let token: string | null;
+  try {
+    // Renews the access token first when it is about to expire, so a request is
+    // not sent with a token the server will turn down.
+    token = obtainsToken(config.url) ? getAccessToken() : await getFreshAccessToken();
+  } catch {
+    // Either the session just ended (the tokens are gone, so this is null and the
+    // request goes out anonymously — which is right for public endpoints), or the
+    // refresh hit a network or server problem (send the token we have; if the
+    // server refuses it, the 401 handler below gets another go).
+    token = getAccessToken();
   }
+
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
-// ─── Response interceptor — normalise errors + silent token refresh ───────────
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (token: string) => void;
-  reject:  (err: unknown)  => void;
-}> = [];
-
-const flushQueue = (err: unknown, token: string | null = null) => {
-  failedQueue.forEach((p) => (err ? p.reject(err) : p.resolve(token!)));
-  failedQueue = [];
-};
+// ─── Response interceptor — normalise errors + refresh on 401 ─────────────────
 
 /**
  * Error envelope the API's exception middleware returns **with HTTP 200**.
@@ -113,61 +111,24 @@ apiClient.interceptors.response.use(
   async (error: AxiosError<ProblemDetails>) => {
     const original = error.config as typeof error.config & { _retry?: boolean };
 
-    // ── 401 → attempt silent refresh ─────────────────────────────────────────
-    if (error.response?.status === 401 && !original._retry) {
-      if (isRefreshing) {
-        // Queue subsequent requests until refresh completes
-        return new Promise<string>((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        }).then((token) => {
-          original.headers!.Authorization = `Bearer ${token}`;
-          return apiClient(original);
-        });
-      }
-
+    // ── 401 → the server turned the token down; refresh once and retry ──────
+    // The request interceptor normally renews in time. This covers what it can't
+    // foresee: a session revoked elsewhere, or clocks that disagree.
+    if (error.response?.status === 401 && original && !original._retry && !obtainsToken(original.url)) {
       original._retry = true;
-      isRefreshing    = true;
-
-      const refreshToken = localStorage.getItem(REFRESH_KEY);
-      if (!refreshToken) {
-        isRefreshing = false;
-        redirectToLogin();
-        return Promise.reject(error);
-      }
-
       try {
-        // Static.API refresh endpoint — expects { refreshToken }
-        const { data } = await axios.post<{ access_token: string; refresh_token: string }>(
-          `${BASE_URL}/api/auth/refresh`,
-          { refreshToken }
-        );
-
-        const newAccess  = data.access_token;
-        const newRefresh = data.refresh_token;
-
-        localStorage.setItem(TOKEN_KEY,   newAccess);
-        localStorage.setItem(REFRESH_KEY, newRefresh);
-        apiClient.defaults.headers.common.Authorization = `Bearer ${newAccess}`;
-
-        flushQueue(null, newAccess);
-        original.headers!.Authorization = `Bearer ${newAccess}`;
+        const token = await refreshSession();
+        original.headers.Authorization = `Bearer ${token}`;
         return apiClient(original);
-      } catch (refreshError) {
-        flushQueue(refreshError);
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(REFRESH_KEY);
-        redirectToLogin();
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
+      } catch {
+        // If the refresh token was rejected, refreshSession() has already ended the
+        // session and the app is on its way to the sign-in page. If it failed for
+        // another reason the user stays signed in. Either way the caller gets the
+        // 401 it was owed.
+        return Promise.reject(error);
       }
     }
 
     return Promise.reject(error);
   }
 );
-
-function redirectToLogin() {
-  // Use replace so the back button doesn't loop
-  window.location.replace("/login");
-}

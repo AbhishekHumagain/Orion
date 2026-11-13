@@ -10,3 +10,4 @@ export * from "./admin.types";
 export * from "./invitation.types";
 export * from "./profile.types";
 export * from "./notification.types";
+export * from "./search.types";

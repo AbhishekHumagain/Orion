@@ -1,7 +1,6 @@
-import { useState, Fragment } from "react";
+import { Fragment } from "react";
 import {
   Bars3Icon,
-  MagnifyingGlassIcon,
   UserCircleIcon,
   ArrowRightOnRectangleIcon,
   Cog6ToothIcon,
@@ -13,6 +12,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { useLogout } from "@/features/auth/hooks/useAuth";
 import { ROUTES } from "@/lib/constants";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
+import { GlobalSearch } from "@/features/search/components/GlobalSearch";
 import { PLAYGROUND_CATEGORIES } from "@/features/playground/categories";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +39,6 @@ const ROUTE_LABELS: Record<string, string> = {
 export function Header() {
   const { toggleSidebar }   = useUIStore();
   const user                = useAuthStore((s) => s.user);
-  const [search, setSearch] = useState("");
   const matches             = useMatches();
   const navigate            = useNavigate();
   const handleLogout        = useLogout();
@@ -65,34 +64,8 @@ export function Header() {
         {currentLabel}
       </h1>
 
-      {/* ── Search bar ───────────────────────────────────────────────────── */}
-      <form
-        role="search"
-        className="flex-1 max-w-md mx-auto"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const q = search.trim();
-          navigate(q ? `${ROUTES.CONTENT}?q=${encodeURIComponent(q)}` : ROUTES.CONTENT);
-          setSearch("");
-        }}
-      >
-        <div className="relative">
-          <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Search lessons and documents"
-            placeholder="Search lessons and documents…"
-            className={[
-              "w-full h-9 pl-9 pr-4 rounded-lg border border-surface-border bg-surface-subtle",
-              "text-sm text-slate-700 placeholder:text-slate-400",
-              "focus:outline-none focus:ring-2 focus:ring-primary-700/30 focus:border-primary-700",
-              "transition-colors duration-150",
-            ].join(" ")}
-          />
-        </div>
-      </form>
+      {/* ── Global search ────────────────────────────────────────────────── */}
+      <GlobalSearch />
 
       {/* ── Right actions ────────────────────────────────────────────────── */}
       <div className="flex items-center gap-2 ml-auto">

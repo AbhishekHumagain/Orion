@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
 import { authApi, usersApi, invitationsApi } from "@/api";
 import { useAuthStore, normalizeUser } from "@/store";
+import { getRefreshToken, storeTokens } from "@/api/session";
 import { ROUTES, ROLES } from "@/lib/constants";
 import type { AcceptInviteValues, LoginFormValues, RegisterFormValues } from "@/lib/validators";
 
@@ -20,9 +21,9 @@ export function useLogin() {
       const tokens = await authApi.login({ username, password });
 
       // 2. Immediately fetch OIDC userinfo to get name, email, roles
-      //    The interceptor will attach the new access_token automatically
-      //    because we set it in localStorage before this call
-      localStorage.setItem("orion_access_token", tokens.access_token);
+      //    The interceptor attaches the new access token because it is stored
+      //    first — together with its refresh token, so the pair always match
+      storeTokens(tokens);
       const userInfo = await authApi.getUserInfo();
 
       return { tokens, userInfo };
@@ -72,7 +73,7 @@ export function useRegister() {
         password: values.password,
       });
 
-      localStorage.setItem("orion_access_token", tokens.access_token);
+      storeTokens(tokens);
       const userInfo = await authApi.getUserInfo();
 
       return { tokens, userInfo };
@@ -101,11 +102,14 @@ export function useRegister() {
 // ─── Logout ───────────────────────────────────────────────────────────────────
 
 export function useLogout() {
-  const { clearSession, refreshToken } = useAuthStore();
+  const { clearSession } = useAuthStore();
   const navigate = useNavigate();
 
   return async () => {
     try {
+      // Read at the moment of logging out: the refresh token is replaced on every
+      // refresh, so one captured earlier may no longer be the session's current one.
+      const refreshToken = getRefreshToken();
       if (refreshToken) {
         await authApi.logout(refreshToken);
       }
@@ -147,7 +151,7 @@ export function useAcceptInvite(token: string) {
         password: values.password,
       });
 
-      localStorage.setItem("orion_access_token", tokens.access_token);
+      storeTokens(tokens);
       const userInfo = await authApi.getUserInfo();
 
       return { tokens, userInfo };

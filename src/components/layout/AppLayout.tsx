@@ -6,6 +6,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { useUIStore } from "@/store";
 import { cn } from "@/lib/utils";
 import { useNotificationStream } from "@/features/notifications/hooks/useNotifications";
+import { useSessionKeepAlive } from "@/features/auth/hooks/useSessionKeepAlive";
 
 export function AppLayout() {
   const { sidebarOpen, setSidebarOpen } = useUIStore();
@@ -13,6 +14,9 @@ export function AppLayout() {
   // One connection for the whole authenticated shell. Mounted here rather than in the
   // bell so it survives the dropdown closing, and so a single socket serves every page.
   useNotificationStream();
+
+  // Renews the session for someone who is active but not making requests.
+  useSessionKeepAlive();
 
   return (
     <div className="flex h-screen overflow-hidden bg-surface-muted">

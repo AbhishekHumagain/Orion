@@ -8,3 +8,4 @@ export { adminApi } from "./admin.api";
 export { invitationsApi, boInvitationsApi } from "./invitation.api";
 export { profileApi } from "./profile.api";
 export { notificationsApi } from "./notification.api";
+export { searchApi } from "./search.api";

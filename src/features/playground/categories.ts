@@ -102,3 +102,12 @@ export const categoryByPath = (path: string): CategoryDefinition | undefined =>
 
 export const categoryLabel = (category: PlaygroundCategory): string =>
   PLAYGROUND_CATEGORIES.find((c) => c.category === category)?.label ?? category;
+
+export const categoryByKey = (category: PlaygroundCategory): CategoryDefinition | undefined =>
+  PLAYGROUND_CATEGORIES.find((c) => c.category === category);
+
+/** Link that opens one lesson at its first step. Falls back to the index for an unknown subject. */
+export const lessonPath = (category: PlaygroundCategory, lessonId: string): string => {
+  const base = categoryByKey(category)?.path;
+  return base ? `${base}?lesson=${lessonId}&step=Concept` : "/playground";
+};

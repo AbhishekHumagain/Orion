@@ -5,9 +5,11 @@ import {
   BellIcon,
   AcademicCapIcon,
   CheckCircleIcon,
+  DocumentTextIcon,
   ShieldExclamationIcon,
   SparklesIcon,
   UserPlusIcon,
+  EyeSlashIcon,
 } from "@heroicons/react/24/outline";
 import { cn } from "@/lib/utils";
 import {
@@ -21,10 +23,12 @@ import type { AppNotification } from "@/types";
 function iconFor(type: string) {
   switch (type) {
     case "LessonPublished":    return SparklesIcon;
+    case "DocumentPublished":  return DocumentTextIcon;
     case "LessonCompleted":    return CheckCircleIcon;
     case "QuizPassed":         return AcademicCapIcon;
     case "InvitationAccepted": return UserPlusIcon;
     case "PasswordChanged":    return ShieldExclamationIcon;
+    case "ContentModerated":   return EyeSlashIcon;
     default:                   return BellIcon;
   }
 }

@@ -5,6 +5,7 @@ export { contentApi } from "./content.api";
 export { playgroundApi } from "./playground.api";
 export { srsApi, umlApi, wbsApi } from "./sdlc.api";
 export { adminApi } from "./admin.api";
+export { moderationApi } from "./moderation.api";
 export { invitationsApi, boInvitationsApi } from "./invitation.api";
 export { profileApi } from "./profile.api";
 export { notificationsApi } from "./notification.api";

@@ -4,11 +4,13 @@
 
 export type NotificationType =
   | "LessonPublished"
+  | "DocumentPublished"
   | "LessonCompleted"
   | "QuizPassed"
   | "InvitationAccepted"
   | "PasswordChanged"
-  | "ProfileUpdated";
+  | "ProfileUpdated"
+  | "ContentModerated";
 
 export interface AppNotification {
   id:        string;

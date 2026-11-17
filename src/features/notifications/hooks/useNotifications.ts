@@ -107,6 +107,15 @@ export function useNotificationStream() {
           };
         },
       );
+
+      // A newly published document belongs in the reader's document lists straight
+      // away — otherwise an editor that is already open would not show it until reload.
+      if (incoming.type === "DocumentPublished") {
+        for (const tool of ["uml", "srs", "wbs"]) {
+          void queryClient.invalidateQueries({ queryKey: [tool, "documents"] });
+          void queryClient.invalidateQueries({ queryKey: [tool, "diagrams"] });
+        }
+      }
     });
 
     connection.start().catch(() => {

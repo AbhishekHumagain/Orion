@@ -80,5 +80,8 @@ export const QK = {
     activities: (page: number, size: number) => ["admin", "activities", page, size],
     users:      ["admin", "users"],
     features:   ["admin", "features"],
+    moderationRoot:   ["admin", "moderation"],
+    moderation:       (p: object) => ["admin", "moderation", "list", p],
+    moderationDetail: (feature: string, id: string) => ["admin", "moderation", "detail", feature, id],
   },
 } as const;

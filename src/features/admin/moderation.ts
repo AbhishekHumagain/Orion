@@ -19,6 +19,11 @@ export function authorLabel(item: ModeratedContent): { name: string; role: strin
   return { name: "Unknown user", role: item.ownerRole };
 }
 
+/** Why Publish is unavailable for an item, or null when it can be published. */
+export function publishBlocked(item: ModeratedContent): string | null {
+  return item.canPublish ? null : "A student's work can't be published to other students";
+}
+
 /**
  * The API sends UTC timestamps without a zone suffix; without one the browser would
  * read them as local time.

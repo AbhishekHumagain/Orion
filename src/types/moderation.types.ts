@@ -15,6 +15,8 @@ export interface ModeratedContent {
   ownerName:   string | null;
   ownerRole:   "Student" | "Teacher" | "SuperAdmin" | null;
   isPublished: boolean;
+  /** False for a student's document: students' work is never shown to other students. */
+  canPublish:  boolean;
   createdAt:   string;
   updatedAt:   string;
 }

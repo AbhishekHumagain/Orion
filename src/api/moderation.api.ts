@@ -32,6 +32,15 @@ export const moderationApi = {
       .patch<void>(`${BO}/${feature}/${id}/unpublish`, { reason: reason || null })
       .then((r) => r.data),
 
+  /**
+   * PATCH /api-bo/moderation/content/{feature}/{id}/publish
+   * Makes it visible to students again. 409 for a student's document.
+   */
+  publish: (feature: ModerationFeature, id: string, reason?: string) =>
+    apiClient
+      .patch<void>(`${BO}/${feature}/${id}/publish`, { reason: reason || null })
+      .then((r) => r.data),
+
   /** DELETE /api-bo/moderation/content/{feature}/{id} — removes it for everyone. */
   remove: (feature: ModerationFeature, id: string, reason?: string) =>
     apiClient

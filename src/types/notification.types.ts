@@ -4,6 +4,7 @@
 
 export type NotificationType =
   | "LessonPublished"
+  | "DocumentPublished"
   | "LessonCompleted"
   | "QuizPassed"
   | "InvitationAccepted"

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  ArrowUpOnSquareIcon,
   EyeIcon,
   EyeSlashIcon,
   MagnifyingGlassIcon,
@@ -19,7 +20,7 @@ import {
   useModerationContent,
   type ModerationAction,
 } from "../hooks/useModeration";
-import { FEATURES, FEATURE_ORDER, authorLabel, moderationDate } from "../moderation";
+import { FEATURES, FEATURE_ORDER, authorLabel, moderationDate, publishBlocked } from "../moderation";
 import { ModerationActionModal } from "../components/ModerationActionModal";
 import { ModerationPreviewModal } from "../components/ModerationPreviewModal";
 import type { ModeratedContent, ModerationFeature, ModerationListParams } from "@/types";
@@ -100,7 +101,7 @@ export function AdminContentPage() {
       <div>
         <h1 className="heading-2">Content Moderation</h1>
         <p className="body-sm text-slate-500 mt-1">
-          Review what teachers and students have created, and unpublish or delete anything that should not be there.
+          Review what teachers and students have created. Unpublish or delete anything that should not be there, and publish it again once it is fixed.
         </p>
       </div>
 
@@ -226,15 +227,25 @@ export function AdminContentPage() {
                         >
                           <EyeIcon className="w-4 h-4" />
                         </Button>
-                        <Button
-                          size="sm" variant="ghost"
-                          title={item.isPublished ? "Unpublish" : "Already unpublished"}
-                          aria-label={`Unpublish ${item.title}`}
-                          disabled={!item.isPublished}
-                          onClick={() => setTarget({ item, action: "unpublish" })}
-                        >
-                          <EyeSlashIcon className="w-4 h-4" />
-                        </Button>
+                        {item.isPublished ? (
+                          <Button
+                            size="sm" variant="ghost" title="Unpublish" aria-label={`Unpublish ${item.title}`}
+                            onClick={() => setTarget({ item, action: "unpublish" })}
+                          >
+                            <EyeSlashIcon className="w-4 h-4" />
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm" variant="ghost"
+                            title={publishBlocked(item) ?? "Publish"}
+                            aria-label={`Publish ${item.title}`}
+                            disabled={!item.canPublish}
+                            className="text-emerald-600 hover:bg-emerald-50"
+                            onClick={() => setTarget({ item, action: "publish" })}
+                          >
+                            <ArrowUpOnSquareIcon className="w-4 h-4" />
+                          </Button>
+                        )}
                         <Button
                           size="sm" variant="ghost" title="Delete" aria-label={`Delete ${item.title}`}
                           className="text-red-600 hover:bg-red-50"

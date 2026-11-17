@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
 import { useModerationPreview, type ModerationAction } from "../hooks/useModeration";
-import { FEATURES, authorLabel, moderationDate } from "../moderation";
+import { FEATURES, authorLabel, moderationDate, publishBlocked } from "../moderation";
 import type { ModeratedContent } from "@/types";
 
 interface Props {
@@ -42,8 +42,17 @@ export function ModerationPreviewModal({ item, onClose, onAction }: Props) {
         current && (
           <>
             <Button variant="ghost" onClick={onClose}>Close</Button>
-            {current.isPublished && (
+            {current.isPublished ? (
               <Button variant="outline" onClick={() => onAction(current, "unpublish")}>Unpublish</Button>
+            ) : (
+              <Button
+                variant="outline"
+                disabled={!current.canPublish}
+                title={publishBlocked(current) ?? undefined}
+                onClick={() => onAction(current, "publish")}
+              >
+                Publish
+              </Button>
             )}
             <Button variant="danger" onClick={() => onAction(current, "delete")}>Delete</Button>
           </>

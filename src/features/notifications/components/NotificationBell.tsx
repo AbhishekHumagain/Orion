@@ -5,6 +5,7 @@ import {
   BellIcon,
   AcademicCapIcon,
   CheckCircleIcon,
+  DocumentTextIcon,
   ShieldExclamationIcon,
   SparklesIcon,
   UserPlusIcon,
@@ -21,6 +22,7 @@ import type { AppNotification } from "@/types";
 function iconFor(type: string) {
   switch (type) {
     case "LessonPublished":    return SparklesIcon;
+    case "DocumentPublished":  return DocumentTextIcon;
     case "LessonCompleted":    return CheckCircleIcon;
     case "QuizPassed":         return AcademicCapIcon;
     case "InvitationAccepted": return UserPlusIcon;

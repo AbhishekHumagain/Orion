@@ -24,6 +24,8 @@ export interface SrsDocument {
   status?:           SrsStatus;
   version?:          string;
   sections:          SrsSection[];
+  /** Who created it — the only user allowed to change, publish or delete it. */
+  ownerId?:          string;
   isPublished?:      boolean;
   isTeacherContent?: boolean;
   createdAt?:        string;
@@ -38,6 +40,8 @@ export interface SrsDocumentSummary {
   methodology?:      SrsMethodology;
   status?:           SrsStatus;
   version?:          string;
+  /** Who created it — the only user allowed to change, publish or delete it. */
+  ownerId?:          string;
   isPublished?:      boolean;
   isTeacherContent?: boolean;
   createdAt?:        string;
@@ -117,6 +121,8 @@ export interface UmlDiagram {
   description?:      string;
   content:           string;        // PlantUML source text
   diagramType?:      string;
+  /** Who created it — the only user allowed to change, publish or delete it. */
+  ownerId?:          string;
   isPublished?:      boolean;
   isTeacherContent?: boolean;
   createdAt?:        string;
@@ -178,6 +184,8 @@ export interface WbsDocument {
   status?:           WbsDocumentStatus;
   version?:          string;
   nodes:             WbsNode[];
+  /** Who created it — the only user allowed to change, publish or delete it. */
+  ownerId?:          string;
   isPublished?:      boolean;
   isTeacherContent?: boolean;
   createdAt?:        string;
@@ -192,6 +200,8 @@ export interface WbsDocumentSummary {
   methodology?:      SrsMethodology;
   status?:           WbsDocumentStatus;
   version?:          string;
+  /** Who created it — the only user allowed to change, publish or delete it. */
+  ownerId?:          string;
   isPublished?:      boolean;
   isTeacherContent?: boolean;
   createdAt?:        string;

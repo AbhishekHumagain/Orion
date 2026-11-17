@@ -14,6 +14,8 @@ import {
   useSetUmlVisibility,
 } from "../hooks/useUml";
 import { useOpenDocFromUrl } from "../hooks/useOpenDocFromUrl";
+import { useCanEdit } from "../hooks/useCanEdit";
+import { ViewOnlyBadge } from "./ViewOnlyBadge";
 import type { UmlDiagramType } from "@/types";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -625,6 +627,9 @@ export function UmlEditor() {
   const { mutate: deleteDiagram,  isPending: isDeleting         } = useDeleteUmlDiagram();
   const { mutate: setVisibility,  isPending: isTogglingPublish  } = useSetUmlVisibility(selectedId ?? "");
 
+  // Someone else's published diagram opens view-only.
+  const canEdit = useCanEdit(loadedDiagram);
+
   // ── Sync loaded diagram into editor ────────────────────────────────────────
 
   useEffect(() => {
@@ -765,6 +770,7 @@ export function UmlEditor() {
                 <input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
+                  readOnly={!canEdit}
                   placeholder="Diagram title…"
                   className="flex-1 min-w-0 bg-transparent text-sm font-semibold text-white placeholder-slate-500 focus:outline-none border-b border-transparent focus:border-slate-500 pb-0.5 transition-colors"
                 />
@@ -773,7 +779,8 @@ export function UmlEditor() {
                 <select
                   value={diagramType}
                   onChange={(e) => setDiagramType(e.target.value as UmlDiagramType)}
-                  className="px-2 py-1 bg-slate-700 border border-slate-600 rounded text-xs text-slate-300 focus:outline-none focus:ring-1 focus:ring-primary-400 cursor-pointer"
+                  disabled={!canEdit}
+                  className="px-2 py-1 bg-slate-700 border border-slate-600 rounded text-xs text-slate-300 focus:outline-none focus:ring-1 focus:ring-primary-400 cursor-pointer disabled:cursor-default disabled:opacity-80"
                 >
                   {DIAGRAM_TYPES.map((t) => (
                     <option key={t.value} value={t.value}>
@@ -782,8 +789,10 @@ export function UmlEditor() {
                   ))}
                 </select>
 
+                {!canEdit && loadedDiagram && <ViewOnlyBadge what="diagram" dark />}
+
                 {/* Dirty indicator */}
-                {isDirty && (
+                {canEdit && isDirty && (
                   <span className="text-xs text-amber-400 flex items-center gap-1 flex-shrink-0">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
                     Unsaved
@@ -791,6 +800,7 @@ export function UmlEditor() {
                 )}
 
                 {/* Save */}
+                {canEdit && (
                 <button
                   onClick={handleSave}
                   disabled={isSaving || !isDirty}
@@ -810,9 +820,10 @@ export function UmlEditor() {
                   )}
                   Save
                 </button>
+                )}
 
-                {/* Publish toggle — teacher/admin only */}
-                {isTeacher && (
+                {/* Publish toggle — the author, when a teacher or admin */}
+                {isTeacher && canEdit && (
                   <button
                     onClick={() => setVisibility({ isPublished: !loadedDiagram?.isPublished })}
                     disabled={isTogglingPublish}
@@ -834,6 +845,7 @@ export function UmlEditor() {
                 )}
 
                 {/* Delete */}
+                {canEdit && (
                 <button
                   onClick={handleDelete}
                   disabled={isDeleting}
@@ -849,6 +861,7 @@ export function UmlEditor() {
                     </svg>
                   )}
                 </button>
+                )}
               </>
             ) : (
               <p className="text-sm text-slate-500 italic">
@@ -874,6 +887,7 @@ export function UmlEditor() {
                 beforeMount={handleBeforeMount}
                 onChange={(val) => setContent(val ?? "")}
                 options={{
+                  readOnly:             !canEdit,
                   minimap:              { enabled: false },
                   fontSize:             13,
                   lineHeight:           21,
@@ -930,7 +944,7 @@ export function UmlEditor() {
             <div className="flex-shrink-0 px-4 py-1.5 bg-slate-800/80 border-t border-slate-700 flex items-center gap-4">
               <span className="text-[10px] text-slate-500">PlantUML</span>
               <span className="text-[10px] text-slate-600">
-                {editorLabel && `Editing: ${editorLabel}`}
+                {editorLabel && `${canEdit ? "Editing" : "Viewing"}: ${editorLabel}`}
               </span>
               <span className="ml-auto text-[10px] text-slate-600 flex items-center gap-1">
                 {isRendering && (

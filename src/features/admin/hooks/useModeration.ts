@@ -28,24 +28,39 @@ export function useModerationPreview(item: ModeratedContent | null, enabled: boo
   });
 }
 
-export type ModerationAction = "unpublish" | "delete";
+export type ModerationAction = "publish" | "unpublish" | "delete";
 
-/** Unpublish or delete one piece of content, then refresh everything that counted it. */
+const RUN: Record<ModerationAction, typeof moderationApi.publish> = {
+  publish:   moderationApi.publish,
+  unpublish: moderationApi.unpublish,
+  delete:    moderationApi.remove,
+};
+
+const DONE: Record<ModerationAction, string> = {
+  publish:   "Content published.",
+  unpublish: "Content unpublished.",
+  delete:    "Content deleted.",
+};
+
+const FAILED: Record<ModerationAction, string> = {
+  publish:   "Could not publish it. Please try again.",
+  unpublish: "Could not unpublish it. Please try again.",
+  delete:    "Could not delete it. Please try again.",
+};
+
+/** Publish, unpublish or delete one piece of content, then refresh everything that counted it. */
 export function useModerateContent() {
   const qc = useQueryClient();
 
   return useMutation({
     mutationFn: ({ item, action, reason }: { item: ModeratedContent; action: ModerationAction; reason?: string }) =>
-      action === "delete"
-        ? moderationApi.remove(item.feature, item.id, reason)
-        : moderationApi.unpublish(item.feature, item.id, reason),
+      RUN[action](item.feature, item.id, reason),
 
     onSuccess: (_data, { action }) => {
       qc.invalidateQueries({ queryKey: QK.admin.moderationRoot });
       qc.invalidateQueries({ queryKey: QK.admin.stats });
-      toast.success(action === "delete" ? "Content deleted." : "Content unpublished.");
+      toast.success(DONE[action]);
     },
-    onError: (_error, { action }) =>
-      toast.error(action === "delete" ? "Could not delete it. Please try again." : "Could not unpublish it. Please try again."),
+    onError: (_error, { action }) => toast.error(FAILED[action]),
   });
 }

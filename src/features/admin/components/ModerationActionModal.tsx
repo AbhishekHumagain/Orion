@@ -8,6 +8,18 @@ import type { ModeratedContent } from "@/types";
 
 const MAX_REASON = 500;
 
+const VERB: Record<ModerationAction, string> = {
+  publish:   "Publish",
+  unpublish: "Unpublish",
+  delete:    "Delete",
+};
+
+const EFFECT: Record<ModerationAction, string> = {
+  publish:   "Students will be able to see it, and they will be notified that it is available.",
+  unpublish: "Students will no longer see it. Its author keeps it and can publish it again.",
+  delete:    "It will be removed for everyone, including its author. This cannot be undone.",
+};
+
 interface Props {
   /** What is being acted on; null keeps the dialog closed. */
   target:    { item: ModeratedContent; action: ModerationAction } | null;
@@ -29,7 +41,8 @@ export function ModerationActionModal({ target, loading, onClose, onConfirm }: P
   useEffect(() => { if (target) setShown(target); }, [target]);
 
   const item     = shown?.item;
-  const isDelete = shown?.action === "delete";
+  const action   = shown?.action ?? "unpublish";
+  const isDelete = action === "delete";
   const noun     = item ? FEATURES[item.feature].noun : "content";
   const author   = item ? authorLabel(item) : null;
   const notifies = !!item?.ownerId;
@@ -38,7 +51,7 @@ export function ModerationActionModal({ target, loading, onClose, onConfirm }: P
     <Modal
       open={target !== null}
       onClose={loading ? () => {} : onClose}
-      title={isDelete ? `Delete this ${noun}?` : `Unpublish this ${noun}?`}
+      title={`${VERB[action]} this ${noun}?`}
       size="md"
       footer={
         <>
@@ -48,7 +61,7 @@ export function ModerationActionModal({ target, loading, onClose, onConfirm }: P
             loading={loading}
             onClick={() => onConfirm(reason.trim())}
           >
-            {isDelete ? "Delete" : "Unpublish"}
+            {VERB[action]}
           </Button>
         </>
       }
@@ -63,9 +76,7 @@ export function ModerationActionModal({ target, loading, onClose, onConfirm }: P
           </div>
 
           <p className="text-sm text-slate-600">
-            {isDelete
-              ? "It will be removed for everyone, including its author. This cannot be undone."
-              : "Students will no longer see it. Its author keeps it and can publish it again."}
+            {EFFECT[action]}
             {notifies ? " The author will be notified." : ""}
           </p>
 

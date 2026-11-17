@@ -9,7 +9,8 @@ export type NotificationType =
   | "QuizPassed"
   | "InvitationAccepted"
   | "PasswordChanged"
-  | "ProfileUpdated";
+  | "ProfileUpdated"
+  | "ContentModerated";
 
 export interface AppNotification {
   id:        string;

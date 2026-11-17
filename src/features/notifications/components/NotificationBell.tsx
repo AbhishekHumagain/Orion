@@ -9,6 +9,7 @@ import {
   ShieldExclamationIcon,
   SparklesIcon,
   UserPlusIcon,
+  EyeSlashIcon,
 } from "@heroicons/react/24/outline";
 import { cn } from "@/lib/utils";
 import {
@@ -27,6 +28,7 @@ function iconFor(type: string) {
     case "QuizPassed":         return AcademicCapIcon;
     case "InvitationAccepted": return UserPlusIcon;
     case "PasswordChanged":    return ShieldExclamationIcon;
+    case "ContentModerated":   return EyeSlashIcon;
     default:                   return BellIcon;
   }
 }

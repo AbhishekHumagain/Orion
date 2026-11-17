@@ -36,6 +36,8 @@ import {
   useSetWbsVisibility,
 } from "../hooks/useWbs";
 import { useOpenDocFromUrl } from "../hooks/useOpenDocFromUrl";
+import { useCanEdit } from "../hooks/useCanEdit";
+import { ViewOnlyBadge } from "./ViewOnlyBadge";
 import type {
   WbsNode,
   WbsDocumentSummary,
@@ -290,12 +292,15 @@ function NodePropertiesPanel({
   nodes,
   onClose,
   onAddChild,
+  canEdit,
 }: {
   nodeId:     string;
   documentId: string;
   nodes:      WbsNode[];
   onClose:    () => void;
   onAddChild: (parentId: string) => void;
+  /** False for a viewer who is not the author: the node's details are shown, not edited. */
+  canEdit:    boolean;
 }) {
   const { mutate: updateNode, isPending: isSaving }  = useUpdateWbsNode(documentId);
   const { mutate: deleteNode, isPending: isDeleting } = useDeleteWbsNode(documentId);
@@ -382,7 +387,7 @@ function NodePropertiesPanel({
     <div className="flex flex-col h-full bg-white border-l border-slate-200 overflow-hidden" style={{ width: 272 }}>
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 flex-shrink-0">
-        <h3 className="text-sm font-bold text-slate-800">Node Properties</h3>
+        <h3 className="text-sm font-bold text-slate-800">{canEdit ? "Node Properties" : "Node Details"}</h3>
         <button
           onClick={onClose}
           className="w-6 h-6 flex items-center justify-center rounded text-slate-400 hover:bg-slate-100 transition-colors"
@@ -393,8 +398,8 @@ function NodePropertiesPanel({
         </button>
       </div>
 
-      {/* Fields */}
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-4">
+      {/* Fields — a disabled fieldset turns every control inside it read-only */}
+      <fieldset disabled={!canEdit} className="flex-1 min-w-0 overflow-y-auto px-4 py-3 space-y-4 border-0 m-0">
         {fld("Title",
           <input
             className={inputCls}
@@ -493,9 +498,10 @@ function NodePropertiesPanel({
             </div>
           </div>
         )}
-      </div>
+      </fieldset>
 
       {/* Actions */}
+      {canEdit && (
       <div className="flex-shrink-0 px-4 py-3 border-t border-slate-100 space-y-2">
         <button
           onClick={handleSave}
@@ -529,6 +535,7 @@ function NodePropertiesPanel({
           </button>
         )}
       </div>
+      )}
 
       <ConfirmDialog
         open={confirmOpen}
@@ -776,6 +783,9 @@ export function WbsPlanner() {
 
   const { data: doc, isLoading: docLoading } = useWbsDocument(selectedDocId);
 
+  // Someone else's published document opens view-only.
+  const canEdit = useCanEdit(doc);
+
   const { mutate: createDoc,       isPending: isCreating  } = useCreateWbsDocument();
   const { mutate: updateDoc,       isPending: isUpdating  } = useUpdateWbsDocument(selectedDocId ?? "");
   const { mutate: deleteDoc,       isPending: isDeleting  } = useDeleteWbsDocument();
@@ -818,7 +828,7 @@ export function WbsPlanner() {
 
   const onNodeDragStop = useCallback(
     (_evt: unknown, node: RFNode) => {
-      if (!selectedDocId) return;
+      if (!selectedDocId || !canEdit) return;
       const id = node.id;
       const existing = dragTimers.current.get(id);
       if (existing) clearTimeout(existing);
@@ -832,7 +842,7 @@ export function WbsPlanner() {
         }, 800),
       );
     },
-    [selectedDocId, updatePositions],
+    [selectedDocId, canEdit, updatePositions],
   );
 
   const handleAutoLayout = useCallback(() => {
@@ -949,6 +959,7 @@ export function WbsPlanner() {
             <div className="flex-shrink-0 flex items-center gap-3 px-5 py-2.5 bg-white border-b border-slate-200">
               <MetaTitle
                 title={doc.title}
+                canEdit={canEdit}
                 onSave={(v) => handleMetaUpdate("title", v)}
               />
               {doc.methodology && (
@@ -956,26 +967,39 @@ export function WbsPlanner() {
                   {doc.methodology}
                 </span>
               )}
-              <select
-                value={localStatus}
-                onChange={(e) => handleMetaUpdate("status", e.target.value)}
-                className={cn("flex-shrink-0 px-2 py-1 text-xs font-medium rounded-lg border-0 focus:outline-none focus:ring-1 focus:ring-primary-400 cursor-pointer", DOC_STATUS_COLORS[localStatus])}
-              >
-                {(["Draft","InReview","Approved","Archived"] as WbsDocumentStatus[]).map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-              <input
-                type="text" value={localVersion}
-                onChange={(e) => handleMetaUpdate("version", e.target.value)}
-                placeholder="v1.0"
-                className="w-16 px-2 py-1 text-xs text-slate-600 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary-400 text-center"
-              />
+              {canEdit ? (
+                <>
+                  <select
+                    value={localStatus}
+                    onChange={(e) => handleMetaUpdate("status", e.target.value)}
+                    className={cn("flex-shrink-0 px-2 py-1 text-xs font-medium rounded-lg border-0 focus:outline-none focus:ring-1 focus:ring-primary-400 cursor-pointer", DOC_STATUS_COLORS[localStatus])}
+                  >
+                    {(["Draft","InReview","Approved","Archived"] as WbsDocumentStatus[]).map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                  <input
+                    type="text" value={localVersion}
+                    onChange={(e) => handleMetaUpdate("version", e.target.value)}
+                    placeholder="v1.0"
+                    className="w-16 px-2 py-1 text-xs text-slate-600 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary-400 text-center"
+                  />
+                </>
+              ) : (
+                <>
+                  <span className={cn("flex-shrink-0 px-2 py-1 text-xs font-medium rounded-lg", DOC_STATUS_COLORS[localStatus])}>
+                    {localStatus}
+                  </span>
+                  {localVersion && <span className="flex-shrink-0 text-xs text-slate-500">{localVersion}</span>}
+                </>
+              )}
               {isUpdating && <Spinner size="xs" className="text-primary-500 flex-shrink-0" />}
               <div className="flex-1" />
 
-              {/* Publish toggle — teacher/admin only */}
-              {isTeacher && (
+              {!canEdit && <ViewOnlyBadge what="document" />}
+
+              {/* Publish toggle — the author, when a teacher or admin */}
+              {isTeacher && canEdit && (
                 <button
                   onClick={() => setVisibility({ isPublished: !doc.isPublished })}
                   disabled={isTogglingPublish}
@@ -996,6 +1020,7 @@ export function WbsPlanner() {
                 </button>
               )}
 
+              {canEdit && (
               <button
                 onClick={handleDeleteDoc} disabled={isDeleting}
                 title="Delete document"
@@ -1008,6 +1033,7 @@ export function WbsPlanner() {
                   </svg>
                 )}
               </button>
+              )}
             </div>
 
             {/* Canvas + properties panel */}
@@ -1020,6 +1046,7 @@ export function WbsPlanner() {
                   onNodesChange={onNodesChange}
                   onEdgesChange={onEdgesChange}
                   onNodeDragStop={onNodeDragStop}
+                  nodesDraggable={canEdit}
                   nodeTypes={NODE_TYPES}
                   fitView
                   fitViewOptions={{ padding: 0.2 }}
@@ -1056,6 +1083,8 @@ export function WbsPlanner() {
                         </svg>
                         Auto-layout
                       </button>
+                      {canEdit && (
+                      <>
                       <div className="w-px h-4 bg-slate-200" />
                       <button
                         onClick={handleAddRootNode}
@@ -1070,6 +1099,8 @@ export function WbsPlanner() {
                         )}
                         Add Node
                       </button>
+                      </>
+                      )}
                     </div>
                   </Panel>
                 </ReactFlow>
@@ -1083,6 +1114,7 @@ export function WbsPlanner() {
                   nodes={doc.nodes ?? []}
                   onClose={() => setSelectedNodeId(null)}
                   onAddChild={handleAddChild}
+                  canEdit={canEdit}
                 />
               )}
             </div>
@@ -1153,10 +1185,13 @@ export function WbsPlanner() {
 
 // ─── Inline editable title ────────────────────────────────────────────────────
 
-function MetaTitle({ title, onSave }: { title: string; onSave: (v: string) => void }) {
+function MetaTitle({ title, canEdit, onSave }: { title: string; canEdit: boolean; onSave: (v: string) => void }) {
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(title);
   useEffect(() => setVal(title), [title]);
+  if (!canEdit) {
+    return <h2 className="flex-1 min-w-0 text-base font-bold text-slate-900 truncate">{title}</h2>;
+  }
   if (editing) {
     return (
       <input

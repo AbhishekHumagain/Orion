@@ -29,6 +29,8 @@ import {
   useSetSrsVisibility,
 } from "../hooks/useSrs";
 import { useOpenDocFromUrl } from "../hooks/useOpenDocFromUrl";
+import { useCanEdit } from "../hooks/useCanEdit";
+import { ViewOnlyBadge } from "./ViewOnlyBadge";
 import type {
   SrsDocumentSummary,
   SrsSection,
@@ -278,10 +280,13 @@ function SectionEditor({
   section,
   onSave,
   isSaving,
+  canEdit,
 }: {
   section:  SrsSection;
   onSave:   (title: string, content: string) => void;
   isSaving: boolean;
+  /** False for a viewer who is not the author: the section is shown, not edited. */
+  canEdit:  boolean;
 }) {
   const [title,   setTitle]   = useState(section.title);
   const [isDirty, setIsDirty] = useState(false);
@@ -304,6 +309,7 @@ function SectionEditor({
       TableCell,
     ],
     content: section.content || "",
+    editable: canEdit,
     onUpdate: ({ editor }) => {
       const html = editor.getHTML();
       const dirty =
@@ -324,6 +330,10 @@ function SectionEditor({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section.id]);
 
+  useEffect(() => {
+    editor?.setEditable(canEdit);
+  }, [editor, canEdit]);
+
   // Track title-driven dirty
   useEffect(() => {
     if (!editor) return;
@@ -339,7 +349,7 @@ function SectionEditor({
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "s") {
         e.preventDefault();
-        if (isDirty && editor) {
+        if (canEdit && isDirty && editor) {
           const html = editor.getHTML();
           onSave(title, html);
           savedRef.current = { title, content: html };
@@ -349,7 +359,7 @@ function SectionEditor({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isDirty, title, editor, onSave]);
+  }, [canEdit, isDirty, title, editor, onSave]);
 
   const handleSave = () => {
     if (!editor) return;
@@ -366,17 +376,19 @@ function SectionEditor({
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
+          readOnly={!canEdit}
           placeholder="Section title…"
           className="flex-1 min-w-0 text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none border-b border-transparent focus:border-slate-300 pb-0.5 transition-colors bg-transparent"
         />
 
-        {isDirty && (
+        {canEdit && isDirty && (
           <span className="text-xs text-amber-500 flex items-center gap-1 flex-shrink-0">
             <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
             Unsaved
           </span>
         )}
 
+        {canEdit && (
         <button
           onClick={handleSave}
           disabled={isSaving || !isDirty}
@@ -390,10 +402,11 @@ function SectionEditor({
           {isSaving ? <Spinner size="xs" className="text-white" /> : null}
           Save  <kbd className="text-[10px] opacity-60 ml-0.5">⌘S</kbd>
         </button>
+        )}
       </div>
 
       {/* TipTap formatting toolbar */}
-      <RichTextToolbar editor={editor} />
+      {canEdit && <RichTextToolbar editor={editor} />}
 
       {/* Editor canvas */}
       <div className="flex-1 min-h-0 overflow-y-auto bg-white tiptap-editor">
@@ -652,6 +665,7 @@ function SectionNavigator({
   onAdd,
   onDelete,
   isAdding,
+  canEdit,
 }: {
   sections:  SrsSection[];
   activeId:  string | null;
@@ -659,11 +673,13 @@ function SectionNavigator({
   onAdd:     () => void;
   onDelete:  (id: string) => void;
   isAdding:  boolean;
+  canEdit:   boolean;
 }) {
   return (
     <div className="h-full flex flex-col bg-slate-50 border-r border-slate-200">
       <div className="flex-shrink-0 px-3 py-2.5 border-b border-slate-200 flex items-center justify-between">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Sections</span>
+        {canEdit && (
         <button
           onClick={onAdd} disabled={isAdding} title="Add section"
           className="w-6 h-6 flex items-center justify-center rounded text-primary-600 hover:bg-primary-50 transition-colors disabled:opacity-50"
@@ -673,11 +689,12 @@ function SectionNavigator({
             : <svg className="w-3.5 h-3.5" viewBox="0 0 16 16" fill="currentColor"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/></svg>
           }
         </button>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto">
         {sections.length === 0 ? (
-          <p className="px-3 py-4 text-[11px] text-slate-400 text-center">No sections yet.<br/>Click + to add one.</p>
+          <p className="px-3 py-4 text-[11px] text-slate-400 text-center">No sections yet.{canEdit && <><br/>Click + to add one.</>}</p>
         ) : (
           <ul className="py-1">
             {sections
@@ -698,7 +715,7 @@ function SectionNavigator({
                     <span className="truncate">{s.title || "Untitled Section"}</span>
                     {s.isRequired && <span className="ml-1 text-red-400 text-[10px]">*</span>}
                   </button>
-                  {!s.isRequired && (
+                  {canEdit && !s.isRequired && (
                     <button
                       onClick={() => onDelete(s.id)}
                       className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 flex items-center justify-center rounded text-slate-300 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all"
@@ -735,6 +752,7 @@ function DocumentMetaBar({
   isDeleting,
   isExporting,
   isTogglingPublish,
+  canEdit,
 }: {
   title:              string;
   methodology?:       SrsMethodology;
@@ -749,6 +767,7 @@ function DocumentMetaBar({
   isDeleting:         boolean;
   isExporting:        boolean;
   isTogglingPublish:  boolean;
+  canEdit:            boolean;
 }) {
   const user      = useAuthStore((s) => s.user);
   const isTeacher = user?.role === "Teacher" || user?.role === "SuperAdmin";
@@ -759,7 +778,9 @@ function DocumentMetaBar({
 
   return (
     <div className="flex-shrink-0 flex items-center gap-3 px-5 py-3 bg-white border-b border-slate-200 min-h-[52px]">
-      {editingTitle ? (
+      {!canEdit ? (
+        <h2 className="flex-1 min-w-0 text-base font-bold text-slate-900 truncate">{title}</h2>
+      ) : editingTitle ? (
         <input
           autoFocus value={titleVal}
           onChange={(e) => setTitleVal(e.target.value)}
@@ -789,25 +810,37 @@ function DocumentMetaBar({
         </span>
       )}
 
-      <select
-        value={status ?? "Draft"}
-        onChange={(e) => onUpdate("status", e.target.value)}
-        className={cn("flex-shrink-0 px-2 py-1 text-xs font-medium rounded-lg border-0 focus:outline-none focus:ring-1 focus:ring-primary-400 cursor-pointer", STATUS_COLORS[status ?? "Draft"])}
-      >
-        {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-      </select>
+      {canEdit ? (
+        <>
+          <select
+            value={status ?? "Draft"}
+            onChange={(e) => onUpdate("status", e.target.value)}
+            className={cn("flex-shrink-0 px-2 py-1 text-xs font-medium rounded-lg border-0 focus:outline-none focus:ring-1 focus:ring-primary-400 cursor-pointer", STATUS_COLORS[status ?? "Draft"])}
+          >
+            {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
 
-      <input
-        type="text" value={version ?? ""}
-        onChange={(e) => onUpdate("version", e.target.value)}
-        placeholder="v1.0"
-        className="w-16 px-2 py-1 text-xs text-slate-600 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary-400 text-center"
-      />
+          <input
+            type="text" value={version ?? ""}
+            onChange={(e) => onUpdate("version", e.target.value)}
+            placeholder="v1.0"
+            className="w-16 px-2 py-1 text-xs text-slate-600 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary-400 text-center"
+          />
+        </>
+      ) : (
+        <>
+          <span className={cn("flex-shrink-0 px-2 py-1 text-xs font-medium rounded-lg", STATUS_COLORS[status ?? "Draft"])}>
+            {status ?? "Draft"}
+          </span>
+          {version && <span className="flex-shrink-0 text-xs text-slate-500">{version}</span>}
+          <ViewOnlyBadge what="document" />
+        </>
+      )}
 
       {isUpdating && <Spinner size="xs" className="text-primary-500 flex-shrink-0" />}
 
-      {/* Publish toggle — teacher/admin only */}
-      {isTeacher && (
+      {/* Publish toggle — the author, when a teacher or admin */}
+      {isTeacher && canEdit && (
         <button
           onClick={onTogglePublish}
           disabled={isTogglingPublish}
@@ -847,6 +880,7 @@ function DocumentMetaBar({
       </button>
 
       {/* Delete */}
+      {canEdit && (
       <button
         onClick={onDelete} disabled={isDeleting} title="Delete document"
         className="flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
@@ -860,6 +894,7 @@ function DocumentMetaBar({
           </svg>
         )}
       </button>
+      )}
     </div>
   );
 }
@@ -964,6 +999,9 @@ export function SrsEditor() {
   const updateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { data: doc, isLoading: docLoading } = useSrsDocument(selectedDocId);
+
+  // Someone else's published document opens view-only.
+  const canEdit = useCanEdit(doc);
 
   const { mutate: createDoc,       isPending: isCreating          } = useCreateSrsDocument();
   const { mutate: updateDoc,       isPending: isUpdating          } = useUpdateSrsDocument(selectedDocId ?? "");
@@ -1127,6 +1165,7 @@ export function SrsEditor() {
               isDeleting={isDeletingDoc}
               isExporting={isExporting}
               isTogglingPublish={isTogglingPublish}
+              canEdit={canEdit}
             />
 
             <div className="flex flex-1 min-h-0">
@@ -1138,6 +1177,7 @@ export function SrsEditor() {
                   onAdd={handleAddSection}
                   onDelete={handleDeleteSection}
                   isAdding={isAdding}
+                  canEdit={canEdit}
                 />
               </div>
 
@@ -1148,6 +1188,7 @@ export function SrsEditor() {
                     section={activeSection}
                     onSave={handleSaveSection}
                     isSaving={isSavingSection}
+                    canEdit={canEdit}
                   />
                 ) : (
                   <div className="flex flex-col items-center justify-center h-full gap-4 text-center px-8">
@@ -1161,8 +1202,11 @@ export function SrsEditor() {
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-slate-500">No section selected</p>
-                      <p className="text-xs text-slate-400 mt-1">Select a section or click + to add one.</p>
+                      <p className="text-xs text-slate-400 mt-1">
+                        {canEdit ? "Select a section or click + to add one." : "This document has no sections yet."}
+                      </p>
                     </div>
+                    {canEdit && (
                     <button
                       onClick={handleAddSection} disabled={isAdding}
                       className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-primary-600 hover:bg-primary-500 text-white rounded-lg transition-colors disabled:opacity-50"
@@ -1170,6 +1214,7 @@ export function SrsEditor() {
                       {isAdding ? <Spinner size="xs" className="text-white" /> : null}
                       Add First Section
                     </button>
+                    )}
                   </div>
                 )}
               </div>

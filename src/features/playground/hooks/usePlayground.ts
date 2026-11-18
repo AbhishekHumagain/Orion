@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useFeatures } from "@/hooks/useFeatures";
 import type { AxiosError } from "axios";
 import toast from "react-hot-toast";
 import { playgroundApi } from "@/api";
@@ -82,7 +83,9 @@ function normalizeLessonDetail(raw: PlaygroundLessonDetail): PlaygroundLessonDet
 }
 
 export function useLessons(category: PlaygroundCategory, asTeacher: boolean) {
+  const { canFetch } = useFeatures();
   return useQuery({
+    enabled:   canFetch("Playground"),
     queryKey:  playgroundKeys.lessons(category, asTeacher),
     queryFn:   () => asTeacher
       ? playgroundApi.getLessonsForEdit(category)
@@ -94,7 +97,10 @@ export function useLessons(category: PlaygroundCategory, asTeacher: boolean) {
 
 /** Every subject's lessons in one request — for pages that span subjects. */
 export function useAllLessons(asTeacher: boolean) {
+  const { canFetch } = useFeatures();
   return useQuery({
+    // Pages that span features (dashboards, the library) must not ask for one that is off.
+    enabled:   canFetch("Playground"),
     queryKey:  playgroundKeys.allLessons(asTeacher),
     queryFn:   () => asTeacher
       ? playgroundApi.getLessonsForEdit()
@@ -106,15 +112,16 @@ export function useAllLessons(asTeacher: boolean) {
 
 /**
  * Ids of the lessons the signed-in user has completed, across all subjects.
- * The progress endpoint is for students and teachers, so admins skip it.
+ * `enabled` lets a page that has no use for it (staff views) skip the request.
  */
 export function useCompletedLessonIds(enabled: boolean) {
+  const { canFetch } = useFeatures();
   return useQuery({
     queryKey:  playgroundKeys.allProgress,
     queryFn:   () => playgroundApi.getProgress(),
     select:    (rows) => new Set(rows.filter((p) => p.isComplete).map((p) => p.lessonId)),
     staleTime: 30 * 1000,
-    enabled,
+    enabled:   enabled && canFetch("Playground"),
   });
 }
 

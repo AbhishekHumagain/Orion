@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import toast from "react-hot-toast";
 import { clearTokens, onSessionEnded, storeTokens } from "@/api/session";
+import { queryClient } from "@/lib/queryClient";
 import type { AuthUser, KeycloakTokenResponse, OidcUserInfo, UserRole } from "@/types";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -79,7 +80,7 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       user:            null,
       isAuthenticated: false,
 
@@ -87,11 +88,18 @@ export const useAuthStore = create<AuthState>()(
         // The tokens live in the session module only. They are replaced on every
         // refresh, so a second copy here would go stale within minutes.
         storeTokens(tokens);
+
+        // Query keys are not per-user, so data cached for whoever was here before would
+        // be served to this person as their own — documents, notifications, admin stats.
+        if (get().user?.id !== user.id) queryClient.clear();
+
         set({ user, isAuthenticated: true });
       },
 
       clearSession: () => {
         clearTokens();
+        // Nothing fetched for this user may outlive their session; see setSession.
+        queryClient.clear();
         set({ user: null, isAuthenticated: false });
       },
 
@@ -102,8 +110,8 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: "orion-auth",
-      // Only persist non-sensitive user metadata in sessionStorage
-      // Actual tokens live in localStorage (managed above)
+      // Only non-sensitive user metadata is persisted here (in localStorage, the
+      // zustand default). The tokens are kept by the session module, not this store.
       partialize: (state) => ({
         user:            state.user,
         isAuthenticated: state.isAuthenticated,

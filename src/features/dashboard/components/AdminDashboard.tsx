@@ -22,6 +22,8 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import { useDashboardStats, useActivities } from "@/features/admin/hooks/useAdmin";
 import type { ActivityItem, ContentStat } from "@/types";
+import { LoadError } from "@/components/shared/LoadError";
+import { asButton } from "@/lib/a11y";
 
 // ─── Stat card ────────────────────────────────────────────────────────────────
 
@@ -43,7 +45,7 @@ function StatCard({
         "bg-white border border-surface-border rounded-xl p-5 flex items-center gap-4",
         onClick && "cursor-pointer hover:shadow-card-md hover:-translate-y-0.5 transition-all duration-200"
       )}
-      onClick={onClick}
+      {...asButton(onClick)}
     >
       <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0", bgColor)}>
         <span className={cn("w-6 h-6", color)}>{icon}</span>
@@ -127,8 +129,8 @@ export function AdminDashboard() {
   const user     = useAuthStore((s) => s.user);
   const navigate = useNavigate();
 
-  const { data: stats, isLoading: loadingStats } = useDashboardStats();
-  const { data: feed,  isLoading: loadingFeed  } = useActivities(1, 12);
+  const { data: stats, isLoading: loadingStats, isError: statsFailed } = useDashboardStats();
+  const { data: feed,  isLoading: loadingFeed,  isError: feedFailed  } = useActivities(1, 12);
 
   const u = stats?.users;
   const c = stats?.contentTotals;
@@ -137,6 +139,8 @@ export function AdminDashboard() {
 
   return (
     <div className="space-y-6 pb-8">
+      {(statsFailed || feedFailed) && <LoadError what="the dashboard" />}
+
 
       {/* ── Hero ─────────────────────────────────────────────────────────── */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-primary-900 to-primary-800 p-6 text-white">
@@ -160,10 +164,10 @@ export function AdminDashboard() {
               Manage Users
             </button>
             <button
-              onClick={() => navigate(ROUTES.CONTENT)}
+              onClick={() => navigate(ROUTES.ADMIN_CONTENT)}
               className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/15 hover:bg-white/25 transition-colors border border-white/20"
             >
-              Content Library
+              Moderate Content
             </button>
             <button
               onClick={() => navigate(ROUTES.ANALYTICS)}
@@ -224,9 +228,9 @@ export function AdminDashboard() {
                 size="sm"
                 variant="outline"
                 rightIcon={<ChevronRightIcon className="w-3.5 h-3.5" />}
-                onClick={() => navigate(ROUTES.CONTENT)}
+                onClick={() => navigate(ROUTES.ADMIN_CONTENT)}
               >
-                Browse
+                Review
               </Button>
             </div>
           </Card.Header>

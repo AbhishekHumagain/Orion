@@ -74,12 +74,30 @@ interface WrappedApiError {
   details?: Array<{ propertyName?: string; errorMessages?: string[] }>;
 }
 
+/** Status names the API uses in its other error envelope, `{ success: false, error }`. */
+const STATUS_BY_NAME: Record<string, number> = {
+  BadRequest: 400, Unauthorized: 401, Forbidden: 403, NotFound: 404, Conflict: 409,
+  UnprocessableEntity: 422, TooManyRequests: 429, InternalServerError: 500,
+};
+
 function wrappedError(body: unknown): WrappedApiError | null {
   if (typeof body !== "object" || body === null) return null;
   const candidate = body as Partial<WrappedApiError>;
-  return typeof candidate.code === "number" && candidate.code >= 400
-    ? (candidate as WrappedApiError)
-    : null;
+  if (typeof candidate.code === "number" && candidate.code >= 400) return candidate as WrappedApiError;
+
+  // The second shape, used when a request cannot even be bound (a malformed id, an
+  // unknown enum value): `{ success: false, error: { code: "BadRequest", message } }`.
+  // It also arrives as HTTP 200, and was being taken for a successful response.
+  const failed = body as { success?: unknown; error?: { code?: unknown; message?: unknown } };
+  if (failed.success === false && typeof failed.error === "object" && failed.error !== null) {
+    const name = typeof failed.error.code === "string" ? failed.error.code : "";
+    return {
+      code:    STATUS_BY_NAME[name] ?? 400,
+      message: typeof failed.error.message === "string" ? failed.error.message : undefined,
+    };
+  }
+
+  return null;
 }
 
 /** Prefers the first field-level validation message, falling back to the summary. */

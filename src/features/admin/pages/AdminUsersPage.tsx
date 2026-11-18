@@ -11,6 +11,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useAuthStore } from "@/store";
 import { useBoUsers, useDeleteUser } from "../hooks/useAdmin";
 import type { KeycloakUser } from "@/types";
+import { LoadError } from "@/components/shared/LoadError";
 
 function fullName(u: KeycloakUser): string {
   const n = `${u.firstName ?? ""} ${u.lastName ?? ""}`.trim();
@@ -28,7 +29,7 @@ function joined(ts?: number): string {
 
 export function AdminUsersPage() {
   const currentUser = useAuthStore((s) => s.user);
-  const { data, isLoading } = useBoUsers();
+  const { data, isLoading, isError } = useBoUsers();
   const deleteUser = useDeleteUser();
 
   // A user picked in global search arrives as ?q=<name>.
@@ -56,6 +57,8 @@ export function AdminUsersPage() {
 
   return (
     <div className="space-y-6">
+      {isError && <LoadError what="the user list" />}
+
       {/* ── Header ───────────────────────────────────────────────────────── */}
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>

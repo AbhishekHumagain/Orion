@@ -1,24 +1,30 @@
 import { useState, useEffect, type ElementType } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
+import { Menu } from "@headlessui/react";
 import {
   HomeIcon,
   Squares2X2Icon,
   CodeBracketSquareIcon,
   RectangleGroupIcon,
   DocumentTextIcon,
-  ChatBubbleLeftRightIcon,
   ChevronDownIcon,
   EllipsisVerticalIcon,
+  ArrowRightOnRectangleIcon,
+  UserCircleIcon,
   ChartBarSquareIcon,
   ShieldCheckIcon,
+  BookOpenIcon,
+  PresentationChartLineIcon,
 } from "@heroicons/react/24/outline";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store";
 import { ROUTES, APP_NAME, ROLES } from "@/lib/constants";
 import { Avatar } from "@/components/ui/Avatar";
+import { useLogout } from "@/features/auth/hooks/useAuth";
 import { SidebarLessons } from "./SidebarLessons";
 import { PLAYGROUND_CATEGORIES } from "@/features/playground/categories";
-import type { PlaygroundCategory } from "@/types";
+import { useFeatures } from "@/hooks/useFeatures";
+import type { PlatformFeature, PlaygroundCategory } from "@/types";
 
 // ─── Orion constellation logo ─────────────────────────────────────────────────
 function OrionLogo({ className }: { className?: string }) {
@@ -74,6 +80,10 @@ type NavTopLink = {
   label: string;
   path:  string;
   icon:  ElementType;
+  /** Shown to teachers and administrators only. */
+  staffOnly?: boolean;
+  /** Hidden when this feature is switched off for the user. */
+  feature?:   PlatformFeature;
 };
 
 type NavTopItem = NavTopLink | NavSection;
@@ -82,6 +92,13 @@ type NavTopItem = NavTopLink | NavSection;
 const NAVIGATION: NavTopItem[] = [
   // Home is a direct link to Dashboard — no dropdown
   { kind: "toplink", label: "Home", path: ROUTES.DASHBOARD, icon: HomeIcon },
+
+  // These two existed as routes but could only be reached from dashboard buttons or search.
+  { kind: "toplink", label: "Content Library", path: ROUTES.CONTENT, icon: BookOpenIcon },
+  {
+    kind: "toplink", label: "Analytics", path: ROUTES.ANALYTICS, icon: PresentationChartLineIcon,
+    staffOnly: true, feature: "Playground",
+  },
 
   {
     kind: "section", id: "applications", label: "Applications", icon: Squares2X2Icon,
@@ -110,10 +127,17 @@ const NAVIGATION: NavTopItem[] = [
           { kind: "leaf", label: "WBS Editor", path: ROUTES.WBS },
         ],
       },
-      { kind: "leaf", label: "Chat", path: ROUTES.CHAT },
     ],
   },
 ];
+
+/** Which feature flag each Applications group belongs to. */
+const GROUP_FEATURE: Record<string, PlatformFeature> = {
+  playground: "Playground",
+  uml:        "Uml",
+  srs:        "Srs",
+  wbs:        "Wbs",
+};
 
 // Admin-only section — appended to the nav for SuperAdmins.
 const ADMIN_SECTION: NavSection = {
@@ -141,11 +165,32 @@ export function Sidebar() {
   const location = useLocation();
   const user     = useAuthStore((s) => s.user);
   const fullName = user ? `${user.firstName} ${user.lastName}` : "";
+  const handleLogout = useLogout();
+
+  const { isEnabled } = useFeatures();
+
+  // A group whose feature an administrator has switched off for this role is left out.
+  const isStaff = user?.role === ROLES.TEACHER || user?.role === ROLES.SUPER_ADMIN;
+
+  const available = NAVIGATION
+    .filter((item) =>
+      item.kind !== "toplink"
+      || ((!item.staffOnly || isStaff) && (!item.feature || isEnabled(item.feature))))
+    .map((item): NavTopItem =>
+    item.kind !== "section"
+      ? item
+      : {
+          ...item,
+          items: item.items.filter(
+            (child) => child.kind !== "group" || !(child.id in GROUP_FEATURE) || isEnabled(GROUP_FEATURE[child.id]),
+          ),
+        },
+  );
 
   // SuperAdmins get the extra Administration section.
   const navItems = user?.role === ROLES.SUPER_ADMIN
-    ? [...NAVIGATION, ADMIN_SECTION]
-    : NAVIGATION;
+    ? [...available, ADMIN_SECTION]
+    : available;
 
   const sections = navItems.filter((n): n is NavSection => n.kind === "section");
 
@@ -303,9 +348,6 @@ export function Sidebar() {
                             )
                           }
                         >
-                          {item.label === "Chat" && (
-                            <ChatBubbleLeftRightIcon className="w-4 h-4 flex-shrink-0 opacity-60" />
-                          )}
                           {item.label}
                         </NavLink>
                       );
@@ -404,13 +446,47 @@ export function Sidebar() {
           </p>
         </div>
 
-        {/* Options — reserved for future use */}
-        <button
-          title="More options"
-          className="p-1 rounded text-primary-400 hover:text-white hover:bg-primary-800 transition-colors"
-        >
-          <EllipsisVerticalIcon className="w-5 h-5" />
-        </button>
+        {/* Account menu — opens upward, since the footer sits at the bottom of the screen */}
+        <Menu as="div" className="relative">
+          <Menu.Button
+            title="Account"
+            aria-label="Account menu"
+            className="p-1 rounded text-primary-400 hover:text-white hover:bg-primary-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+          >
+            <EllipsisVerticalIcon className="w-5 h-5" />
+          </Menu.Button>
+
+          <Menu.Items className="absolute bottom-full right-0 mb-2 w-44 origin-bottom-right bg-white rounded-xl shadow-modal border border-surface-border py-1.5 focus:outline-none z-50">
+            <Menu.Item>
+              {({ active }) => (
+                <Link
+                  to={ROUTES.PROFILE}
+                  className={cn(
+                    "flex w-full items-center gap-2.5 px-4 py-2 text-[13px] transition-colors",
+                    active ? "bg-slate-50 text-slate-900" : "text-slate-700",
+                  )}
+                >
+                  <UserCircleIcon className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                  Profile
+                </Link>
+              )}
+            </Menu.Item>
+            <Menu.Item>
+              {({ active }) => (
+                <button
+                  onClick={handleLogout}
+                  className={cn(
+                    "flex w-full items-center gap-2.5 px-4 py-2 text-[13px] transition-colors",
+                    active ? "bg-red-50 text-red-600" : "text-red-500",
+                  )}
+                >
+                  <ArrowRightOnRectangleIcon className="w-4 h-4 flex-shrink-0" />
+                  Logout
+                </button>
+              )}
+            </Menu.Item>
+          </Menu.Items>
+        </Menu>
       </div>
     </aside>
   );

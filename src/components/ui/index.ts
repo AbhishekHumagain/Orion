@@ -17,4 +17,3 @@ export { Spinner }     from "./Spinner";
 export { Modal }         from "./Modal";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { Table }       from "./Table";
-export { Tabs }        from "./Tabs";

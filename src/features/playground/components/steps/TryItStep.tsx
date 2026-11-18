@@ -4,6 +4,7 @@ import {
 } from "@heroicons/react/24/solid";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/store";
 import type { ChallengeRunResult, PlaygroundChallenge, PlaygroundLessonDetail } from "@/types";
 import { CodeEditor } from "../learn/CodeEditor";
 import { Markdown } from "../learn/Markdown";
@@ -18,7 +19,10 @@ import type { LessonProgressApi } from "../../hooks/useLessonProgress";
 /** Failed test runs before a student may reveal the reference solution. */
 const ATTEMPTS_BEFORE_SOLUTION = 3;
 
-const draftKey = (id: string) => `orion.playground.draft.${id}`;
+// Keyed by user as well as challenge: on a shared computer the next person to sign in
+// must not be handed the previous person's unfinished code.
+const draftKey = (id: string) =>
+  `orion.playground.draft.${useAuthStore.getState().user?.id ?? "anon"}.${id}`;
 
 function loadDraft(id: string, fallback: string) {
   try { return localStorage.getItem(draftKey(id)) ?? fallback; } catch { return fallback; }

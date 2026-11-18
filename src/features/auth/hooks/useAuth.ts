@@ -3,9 +3,48 @@ import { useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
 import { authApi, usersApi, invitationsApi } from "@/api";
 import { useAuthStore, normalizeUser } from "@/store";
-import { getRefreshToken, storeTokens } from "@/api/session";
+import { clearTokens, getRefreshToken, storeTokens } from "@/api/session";
+import { apiErrorMessage, apiErrorStatus } from "@/lib/apiError";
 import { ROUTES, ROLES } from "@/lib/constants";
 import type { AcceptInviteValues, LoginFormValues, RegisterFormValues } from "@/lib/validators";
+
+// ─── Shared sign-in ───────────────────────────────────────────────────────────
+
+/**
+ * Exchanges credentials for tokens and loads the user they belong to.
+ *
+ * The tokens have to be stored before the user can be fetched (the request needs them),
+ * so if that fetch fails they are removed again: a token pair with no user behind it
+ * would otherwise sit in storage and be picked up as a session on the next page load.
+ */
+async function signIn(username: string, password: string) {
+  const tokens = await authApi.login({ username, password });
+  storeTokens(tokens);
+
+  try {
+    const userInfo = await authApi.getUserInfo();
+    return { tokens, userInfo };
+  } catch (error) {
+    clearTokens();
+    throw error;
+  }
+}
+
+/** The account exists, but signing in to it straight afterwards did not work. */
+class AccountCreatedError extends Error {}
+
+/** Creates an account with `create`, then signs in to it. */
+async function createAccountAndSignIn(create: () => Promise<unknown>, username: string, password: string) {
+  await create();
+
+  try {
+    return await signIn(username, password);
+  } catch {
+    // Reported separately from a failed creation: telling someone to "try again" would
+    // send them into "that username already exists".
+    throw new AccountCreatedError();
+  }
+}
 
 // ─── Login ────────────────────────────────────────────────────────────────────
 
@@ -16,18 +55,7 @@ export function useLogin() {
   const from            = (location.state as { from?: Location })?.from?.pathname ?? ROUTES.DASHBOARD;
 
   return useMutation({
-    mutationFn: async ({ username, password }: LoginFormValues) => {
-      // 1. Exchange credentials for Keycloak tokens
-      const tokens = await authApi.login({ username, password });
-
-      // 2. Immediately fetch OIDC userinfo to get name, email, roles
-      //    The interceptor attaches the new access token because it is stored
-      //    first — together with its refresh token, so the pair always match
-      storeTokens(tokens);
-      const userInfo = await authApi.getUserInfo();
-
-      return { tokens, userInfo };
-    },
+    mutationFn: ({ username, password }: LoginFormValues) => signIn(username, password),
 
     onSuccess: ({ tokens, userInfo }) => {
       const user = normalizeUser(userInfo, tokens.access_token);
@@ -42,8 +70,16 @@ export function useLogin() {
       toast.success(`Welcome back, ${user.firstName}!`);
     },
 
-    onError: () => {
-      toast.error("Invalid username or password.");
+    onError: (error) => {
+      // Only a rejected credential is "invalid". An outage or a network failure is not
+      // the user's mistake, and telling them their password is wrong sends them off to
+      // reset one that works.
+      const status = apiErrorStatus(error);
+      toast.error(
+        status === 400 || status === 401
+          ? "Invalid username or password."
+          : apiErrorMessage(error, "Could not sign you in. Please try again."),
+      );
     },
   });
 }
@@ -65,18 +101,8 @@ export function useRegister() {
 
       // Students only. Teachers arrive through an invitation, which has its own
       // page and mutation (useAcceptInvite below).
-      await usersApi.registerStudent(payload);
-
-      // Auto-login after registration
-      const tokens = await authApi.login({
-        username: values.username,
-        password: values.password,
-      });
-
-      storeTokens(tokens);
-      const userInfo = await authApi.getUserInfo();
-
-      return { tokens, userInfo };
+      return createAccountAndSignIn(
+        () => usersApi.registerStudent(payload), values.username, values.password);
     },
 
     onSuccess: ({ tokens, userInfo }) => {
@@ -88,13 +114,18 @@ export function useRegister() {
     },
 
     onError: (error: unknown) => {
-      // 409 = username or email already in use
-      const status = (error as { response?: { status?: number } })?.response?.status;
-      if (status === 409) {
-        toast.error("An account with that username or email already exists.");
-      } else {
-        toast.error("Registration failed. Please try again.");
+      if (error instanceof AccountCreatedError) {
+        navigate(ROUTES.LOGIN, { replace: true });
+        toast.success("Your account was created. Please sign in.");
+        return;
       }
+
+      // 409 = username or email already in use
+      toast.error(
+        apiErrorStatus(error) === 409
+          ? "An account with that username or email already exists."
+          : apiErrorMessage(error, "Registration failed. Please try again."),
+      );
     },
   });
 }
@@ -138,30 +169,31 @@ export function useAcceptInvite(token: string) {
   const navigate       = useNavigate();
 
   return useMutation({
-    mutationFn: async (values: AcceptInviteValues) => {
-      await invitationsApi.accept(token, {
-        username:  values.username,
-        firstName: values.firstName,
-        lastName:  values.lastName,
-        password:  values.password,
-      });
-
-      const tokens = await authApi.login({
-        username: values.username,
-        password: values.password,
-      });
-
-      storeTokens(tokens);
-      const userInfo = await authApi.getUserInfo();
-
-      return { tokens, userInfo };
-    },
+    mutationFn: (values: AcceptInviteValues) =>
+      createAccountAndSignIn(
+        () => invitationsApi.accept(token, {
+          username:  values.username,
+          firstName: values.firstName,
+          lastName:  values.lastName,
+          password:  values.password,
+        }),
+        values.username, values.password),
 
     onSuccess: ({ tokens, userInfo }) => {
       const user = normalizeUser(userInfo, tokens.access_token);
       setSession(tokens, user);
       navigate(ROUTES.DASHBOARD, { replace: true });
       toast.success(`Welcome to Orion, ${user.firstName}!`);
+    },
+
+    onError: (error: unknown) => {
+      if (error instanceof AccountCreatedError) {
+        navigate(ROUTES.LOGIN, { replace: true });
+        toast.success("Your account was created. Please sign in.");
+        return;
+      }
+
+      toast.error(apiErrorMessage(error, "Could not accept the invitation. Please try again."));
     },
   });
 }

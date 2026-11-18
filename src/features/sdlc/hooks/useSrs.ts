@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useFeatures } from "@/hooks/useFeatures";
 import toast from "react-hot-toast";
 import { srsApi } from "@/api";
 import type {
@@ -69,11 +70,14 @@ function normalizeTemplate(raw: unknown): SrsTemplate {
 // ─── Queries ──────────────────────────────────────────────────────────────────
 
 export function useSrsDocuments() {
+  const { canFetch } = useFeatures();
   return useQuery({
     queryKey:  srsKeys.all,
     queryFn:   () => srsApi.getAll(),
     select:    normalizeDocumentList,
     staleTime: 2 * 60 * 1000,
+    // Pages that span features (dashboards, the library) must not ask for one that is off.
+    enabled:   canFetch("Srs"),
   });
 }
 

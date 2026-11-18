@@ -16,6 +16,8 @@ import TableCell from "@tiptap/extension-table-cell";
 import { Spinner }       from "@/components/ui/Spinner";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { cn } from "@/lib/utils";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
+import toast from "react-hot-toast";
 import {
   useSrsDocuments,
   useSrsDocument,
@@ -924,21 +926,40 @@ async function exportToPdf(
   const meta = [methodology, status ? `Status: ${status}` : null, version ? `Version: ${version}` : null]
     .filter(Boolean).join("  ·  ");
 
-  container.innerHTML = `
-    <div style="border-bottom:2px solid #d8d9c8;padding-bottom:20px;margin-bottom:28px;">
-      <h1 style="font-size:26px;font-weight:700;color:#0f172a;margin:0 0 6px;">${docTitle}</h1>
-      ${meta ? `<p style="font-size:12px;color:#64748b;margin:0;">${meta}</p>` : ""}
-    </div>
-  `;
+  // Built with DOM calls, not an HTML string. The title and section titles are plain
+  // text and are set as text; section bodies are HTML and go through the sanitizer.
+  // Assembled as a string, a title or body containing markup ran in the page of whoever
+  // exported the document — which may be a student exporting a published one.
+  const header = document.createElement("div");
+  header.style.cssText = "border-bottom:2px solid #d8d9c8;padding-bottom:20px;margin-bottom:28px;";
+
+  const heading = document.createElement("h1");
+  heading.style.cssText = "font-size:26px;font-weight:700;color:#0f172a;margin:0 0 6px;";
+  heading.textContent = docTitle;
+  header.appendChild(heading);
+
+  if (meta) {
+    const details = document.createElement("p");
+    details.style.cssText = "font-size:12px;color:#64748b;margin:0;";
+    details.textContent = meta;
+    header.appendChild(details);
+  }
+
+  container.appendChild(header);
 
   // Each section as a block
   sections.forEach((s) => {
     const block = document.createElement("div");
     block.className = "srs-section-block";
-    block.innerHTML = `
-      <div class="srs-section-title">${s.title}</div>
-      <div>${s.content}</div>
-    `;
+
+    const sectionTitle = document.createElement("div");
+    sectionTitle.className = "srs-section-title";
+    sectionTitle.textContent = s.title;
+
+    const body = document.createElement("div");
+    body.appendChild(sanitizeHtml(s.content ?? ""));
+
+    block.append(sectionTitle, body);
     container.appendChild(block);
   });
 
@@ -1096,6 +1117,9 @@ export function SrsEditor() {
     setIsExporting(true);
     try {
       await exportToPdf(doc.title, doc.methodology, localStatus, localVersion, sections);
+    } catch {
+      // Called from a click, so nothing else would report this.
+      toast.error("Could not create the PDF. Please try again.");
     } finally {
       setIsExporting(false);
     }

@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useEffect } from "react";
 import {
   Bars3Icon,
   UserCircleIcon,
@@ -10,7 +10,7 @@ import { useNavigate, useMatches } from "react-router-dom";
 import { useUIStore, useAuthStore } from "@/store";
 import { Avatar } from "@/components/ui/Avatar";
 import { useLogout } from "@/features/auth/hooks/useAuth";
-import { ROUTES } from "@/lib/constants";
+import { APP_NAME, ROUTES } from "@/lib/constants";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { GlobalSearch } from "@/features/search/components/GlobalSearch";
 import { PLAYGROUND_CATEGORIES } from "@/features/playground/categories";
@@ -27,7 +27,6 @@ const ROUTE_LABELS: Record<string, string> = {
   [ROUTES.UML]:                "UML Editor",
   [ROUTES.SRS]:                "SRS Builder",
   [ROUTES.WBS]:                "WBS Planner",
-  [ROUTES.CHAT]:               "Chat",
   [ROUTES.PROFILE]:            "Profile",
   [ROUTES.ADMIN]:              "Admin",
   [ROUTES.ADMIN_USERS]:        "Users",
@@ -45,6 +44,12 @@ export function Header() {
 
   const currentPath  = matches[matches.length - 1]?.pathname ?? "";
   const currentLabel = ROUTE_LABELS[currentPath] ?? "Home";
+
+  // The browser tab names the page, so several Orion tabs can be told apart and history
+  // entries say where they lead.
+  useEffect(() => {
+    document.title = `${currentLabel} · ${APP_NAME}`;
+  }, [currentLabel]);
   const fullName     = user ? `${user.firstName} ${user.lastName}` : "";
 
   return (

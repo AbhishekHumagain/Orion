@@ -97,7 +97,7 @@ export function WalkthroughEditorModal({ open, onClose, example }: Props) {
         {/* Code reference with line numbers */}
         <div>
           <p className="mb-2 text-[10.5px] font-black uppercase tracking-widest text-slate-400">Code (saved version)</p>
-          <pre className="rounded-lg bg-[#1e1f1c] py-3 text-[12.5px] leading-[21px] font-mono text-slate-200 overflow-auto max-h-[60vh]">
+          <pre className="rounded-lg bg-[#1e1f1c] theme-fixed py-3 text-[12.5px] leading-[21px] font-mono text-slate-200 overflow-auto max-h-[60vh]">
             {codeLines.map((l, i) => (
               <div key={i} className="px-3 whitespace-pre">
                 <span className="inline-block w-7 mr-3 text-right text-slate-500 select-none">{i + 1}</span>{l || " "}

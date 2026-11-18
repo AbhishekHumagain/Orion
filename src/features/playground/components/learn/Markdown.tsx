@@ -13,7 +13,7 @@ const components: Components = {
   ul: ({ children }) => <ul className="mt-2 ml-5 list-disc space-y-1">{children}</ul>,
   ol: ({ children }) => <ol className="mt-2 ml-5 list-decimal space-y-1">{children}</ol>,
   pre: ({ children }) => (
-    <pre className="mt-3 rounded-lg bg-[#1e1f1c] px-4 py-3 text-[13px] leading-6 text-slate-100 overflow-x-auto font-mono">
+    <pre className="mt-3 rounded-lg bg-[#1e1f1c] theme-fixed px-4 py-3 text-[13px] leading-6 text-slate-100 overflow-x-auto font-mono">
       {children}
     </pre>
   ),

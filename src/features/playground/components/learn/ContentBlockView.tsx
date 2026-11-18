@@ -124,7 +124,7 @@ function VideoBlock({ title, data }: { title?: string | null; data: ContentBlock
   const isFile = /\.(mp4|webm|ogg)(\?|$)/i.test(data.url);
   return (
     <Card title={title} icon={<PlayCircleIcon className="w-5 h-5 text-primary-700" />}>
-      <div className="aspect-video w-full overflow-hidden rounded-lg bg-slate-900">
+      <div className="aspect-video w-full overflow-hidden rounded-lg bg-slate-900 theme-fixed">
         {id ? (
           <iframe
             src={`https://www.youtube-nocookie.com/embed/${id}`}

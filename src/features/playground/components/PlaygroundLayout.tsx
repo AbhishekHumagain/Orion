@@ -55,7 +55,7 @@ function Stepper({ steps, current, visited, onSelect }: {
             aria-current={active ? "step" : undefined}
             className={cn(
               "flex items-center gap-2 rounded-lg px-2.5 py-2 text-left transition-colors min-w-0",
-              active ? "bg-primary-800 text-white" : "text-slate-600 hover:bg-surface-muted",
+              active ? "bg-primary-800 theme-fixed text-white" : "text-slate-600 hover:bg-surface-muted",
             )}
           >
             <span className={cn(
@@ -278,12 +278,12 @@ export function PlaygroundLayout({ category, title, description }: PlaygroundLay
                 ) : <span />}
                 {nextStep ? (
                   <button onClick={() => navigate(lesson.id, nextStep.key)}
-                          className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary-800 text-white text-sm font-bold hover:bg-primary-900">
+                          className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary-800 theme-fixed text-white text-sm font-bold hover:bg-primary-900">
                     Continue to {nextStep.label} <ChevronRightIcon className="w-4 h-4" />
                   </button>
                 ) : nextLesson ? (
                   <button onClick={() => navigate(nextLesson.id)}
-                          className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary-800 text-white text-sm font-bold hover:bg-primary-900">
+                          className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary-800 theme-fixed text-white text-sm font-bold hover:bg-primary-900">
                     Next lesson: {nextLesson.title} <ChevronRightIcon className="w-4 h-4" />
                   </button>
                 ) : <span className="text-sm text-slate-400">You've reached the end of {categoryLabel(category)}.</span>}

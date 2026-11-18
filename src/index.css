@@ -65,19 +65,19 @@
   width: 10px !important;
   height: 10px !important;
   background: #7D7F63 !important;
-  border: 2px solid #fff !important;
+  border: 2px solid rgb(var(--bg-white)) !important;
   border-radius: 50% !important;
 }
 .react-flow__handle-top { top: -5px !important; }
 .react-flow__handle-bottom { bottom: -5px !important; }
-.react-flow__edge-path { stroke: #cbd5e1; stroke-width: 2; }
+.react-flow__edge-path { stroke: rgb(var(--border-slate-300)); stroke-width: 2; }
 .react-flow__edge.selected .react-flow__edge-path,
 .react-flow__edge:hover .react-flow__edge-path { stroke: #7D7F63; stroke-width: 2.5; }
-.react-flow__minimap { border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
-.react-flow__controls { box-shadow: 0 1px 4px 0 rgb(0 0 0 / 0.08); border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
-.react-flow__controls-button { border-bottom: 1px solid #e2e8f0 !important; background: #fff !important; }
-.react-flow__controls-button:hover { background: #f8fafc !important; }
-.react-flow__controls-button svg { fill: #475569; }
+.react-flow__minimap { border: 1px solid rgb(var(--border-slate-200)); border-radius: 8px; overflow: hidden; background: rgb(var(--bg-white)) !important; }
+.react-flow__controls { box-shadow: 0 1px 4px 0 rgb(0 0 0 / 0.08); border: 1px solid rgb(var(--border-slate-200)); border-radius: 8px; overflow: hidden; }
+.react-flow__controls-button { border-bottom: 1px solid rgb(var(--border-slate-200)) !important; background: rgb(var(--bg-white)) !important; }
+.react-flow__controls-button:hover { background: rgb(var(--bg-slate-50)) !important; }
+.react-flow__controls-button svg { fill: rgb(var(--text-slate-600)); }
 
 /* ─── TipTap / ProseMirror rich-text editor styles ────────────────────────── */
 .tiptap-editor .ProseMirror {
@@ -86,8 +86,8 @@
   padding: 2rem 2.5rem;
   font-size: 0.9375rem;
   line-height: 1.75;
-  color: #1e293b; /* slate-800 */
-  caret-color: #555733; /* primary-800 */
+  color: rgb(var(--text-slate-800)); /* slate-800 */
+  caret-color: rgb(var(--text-primary-800)); /* primary-800 */
 }
 
 .tiptap-editor .ProseMirror h1 {
@@ -95,7 +95,7 @@
   font-weight: 700;
   margin-top: 1.5rem;
   margin-bottom: 0.75rem;
-  color: #0f172a;
+  color: rgb(var(--text-slate-900));
   line-height: 1.3;
 }
 .tiptap-editor .ProseMirror h2 {
@@ -103,7 +103,7 @@
   font-weight: 600;
   margin-top: 1.25rem;
   margin-bottom: 0.5rem;
-  color: #1e293b;
+  color: rgb(var(--text-slate-800));
   line-height: 1.35;
 }
 .tiptap-editor .ProseMirror h3 {
@@ -111,7 +111,7 @@
   font-weight: 600;
   margin-top: 1rem;
   margin-bottom: 0.4rem;
-  color: #334155;
+  color: rgb(var(--text-slate-700));
 }
 .tiptap-editor .ProseMirror p {
   margin-bottom: 0.75rem;
@@ -119,7 +119,7 @@
 .tiptap-editor .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
-  color: #94a3b8;
+  color: rgb(var(--text-slate-400));
   pointer-events: none;
   height: 0;
 }
@@ -135,18 +135,18 @@
   border-left: 3px solid #7D7F63;
   padding-left: 1rem;
   margin-left: 0;
-  color: #475569;
+  color: rgb(var(--text-slate-600));
   font-style: italic;
   margin-bottom: 0.75rem;
-  background: #f5f6ed;
+  background: rgb(var(--bg-primary-50));
   border-radius: 0 6px 6px 0;
   padding: 0.5rem 1rem;
 }
 .tiptap-editor .ProseMirror code {
   font-family: "JetBrains Mono", "Fira Code", monospace;
   font-size: 0.85em;
-  background: #f1f5f9;
-  color: #555733;
+  background: rgb(var(--bg-slate-100));
+  color: rgb(var(--text-primary-800));
   padding: 0.1em 0.35em;
   border-radius: 4px;
 }
@@ -166,17 +166,18 @@
 }
 .tiptap-editor .ProseMirror hr {
   border: none;
-  border-top: 2px solid #e2e8f0;
+  border-top: 2px solid rgb(var(--border-slate-200));
   margin: 1.5rem 0;
 }
 .tiptap-editor .ProseMirror a {
-  color: #555733;
+  color: rgb(var(--text-primary-800));
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.tiptap-editor .ProseMirror a:hover { color: #41431B; }
+.tiptap-editor .ProseMirror a:hover { color: rgb(var(--text-primary-900)); }
 .tiptap-editor .ProseMirror mark {
   background-color: #fef08a;
+  color: #1e293b;
   border-radius: 2px;
   padding: 0 2px;
 }
@@ -189,19 +190,19 @@
   font-size: 0.875rem;
 }
 .tiptap-editor .ProseMirror th {
-  background: #f1f5f9;
+  background: rgb(var(--bg-slate-100));
   font-weight: 600;
-  color: #334155;
+  color: rgb(var(--text-slate-700));
   text-align: left;
   padding: 0.5rem 0.75rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid rgb(var(--border-slate-300));
 }
 .tiptap-editor .ProseMirror td {
   padding: 0.5rem 0.75rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid rgb(var(--border-slate-200));
   vertical-align: top;
 }
-.tiptap-editor .ProseMirror tr:nth-child(even) td { background: #f8fafc; }
+.tiptap-editor .ProseMirror tr:nth-child(even) td { background: rgb(var(--bg-slate-50)); }
 .tiptap-editor .ProseMirror .selectedCell:after {
   background: rgba(85, 87, 51, 0.12);
   content: "";
@@ -220,6 +221,8 @@
 }
 
 /* ─── TipTap PDF export snapshot styles ────────────────────────────────────── */
+/* Fixed colours on purpose: this is the page that goes into the PDF, and it is
+   white paper whichever theme the app is showing. */
 .srs-pdf-snapshot h1 { font-size: 22px; font-weight: 700; margin: 0 0 10px; color: #0f172a; }
 .srs-pdf-snapshot h2 { font-size: 17px; font-weight: 600; margin: 16px 0 6px; color: #1e293b; }
 .srs-pdf-snapshot h3 { font-size: 14px; font-weight: 600; margin: 12px 0 4px; color: #334155; }

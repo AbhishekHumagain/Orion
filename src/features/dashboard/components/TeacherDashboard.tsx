@@ -247,7 +247,7 @@ export function TeacherDashboard() {
 
 
       {/* ── Welcome hero ────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary-900 via-primary-800 to-primary-700 p-6 text-white">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary-900 theme-fixed via-primary-800 to-primary-700 p-6 text-white">
         <div className="absolute -top-8 -right-8 w-40 h-40 rounded-full bg-white/5" />
         <div className="absolute bottom-2 right-32 w-24 h-24 rounded-full bg-white/5" />
 

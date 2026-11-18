@@ -53,14 +53,14 @@ export function SidebarLessons({ category, basePath }: {
               "flex items-center gap-2 pl-[4.5rem] pr-3 py-[6px] text-[12px]",
               "border-l-[3px] transition-colors duration-150",
               isActive
-                ? "border-l-primary-900 bg-primary-900/10 text-primary-900 font-semibold"
+                ? "border-l-primary-900 dark:border-l-primary-400 bg-primary-900/10 dark:bg-primary-300/15 text-primary-900 font-semibold"
                 : "border-l-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-800",
             )}
           >
             <span className={cn(
               "flex-none w-4 h-4 rounded-full grid place-items-center text-[9px] font-bold",
               complete ? "bg-success text-white"
-                : isActive ? "bg-primary-900 text-white"
+                : isActive ? "bg-primary-900 theme-fixed text-white"
                 : "bg-slate-200 text-slate-500",
             )}>
               {complete ? <CheckIcon className="w-2.5 h-2.5" strokeWidth={3} /> : i + 1}

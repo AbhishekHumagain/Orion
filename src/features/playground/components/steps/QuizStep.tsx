@@ -63,7 +63,7 @@ export function QuizStep({ lesson, canEdit, progress }: Props) {
               <p className="text-[10.5px] font-black uppercase tracking-widest text-primary-700">Question {qi + 1} of {questions.length}</p>
               <Markdown className="mt-1 text-[15px] font-semibold text-slate-900 pr-16">{q.question}</Markdown>
               {q.codeSnippet && (
-                <pre className="mt-3 rounded-lg bg-[#1e1f1c] px-4 py-3 font-mono text-[13px] leading-6 text-slate-100 overflow-x-auto">{q.codeSnippet}</pre>
+                <pre className="mt-3 rounded-lg bg-[#1e1f1c] theme-fixed px-4 py-3 font-mono text-[13px] leading-6 text-slate-100 overflow-x-auto">{q.codeSnippet}</pre>
               )}
 
               <div className="mt-3 grid gap-2">

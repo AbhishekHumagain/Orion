@@ -192,7 +192,7 @@ export function StudentDashboard() {
 
 
       {/* ── Welcome hero ────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary-900 via-primary-800 to-primary-700 p-6 text-white">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary-900 theme-fixed via-primary-800 to-primary-700 p-6 text-white">
         <div className="absolute -top-10 -right-10 w-48 h-48 rounded-full bg-white/5" />
         <div className="absolute bottom-0 right-20 w-32 h-32 rounded-full bg-white/5" />
 

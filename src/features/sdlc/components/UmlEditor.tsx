@@ -385,7 +385,7 @@ function NewDiagramModal({
             <button
               type="submit"
               disabled={!title.trim() || isCreating}
-              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-primary-600 hover:bg-primary-500 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-primary-600 theme-fixed hover:bg-primary-500 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {isCreating ? <Spinner size="xs" className="text-white" /> : null}
               Create Diagram
@@ -448,7 +448,7 @@ function DiagramSidebar({
                     "w-full text-left px-3 py-2.5 rounded-lg transition-all duration-150 group",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400",
                     selectedId === d.id
-                      ? "bg-primary-600 text-white shadow-sm"
+                      ? "bg-primary-600 theme-fixed text-white shadow-sm"
                       : "hover:bg-slate-100 text-slate-700"
                   )}
                 >
@@ -770,10 +770,10 @@ export function UmlEditor() {
       <div className="flex-1 flex min-w-0 min-h-0 gap-0 rounded-xl border border-slate-200 overflow-hidden">
 
         {/* Editor column */}
-        <div className="flex-1 flex flex-col min-w-0 bg-slate-900">
+        <div className="flex-1 flex flex-col min-w-0 bg-slate-900 theme-fixed">
 
           {/* Editor toolbar */}
-          <div className="flex-shrink-0 flex items-center gap-2 px-4 py-2.5 bg-slate-800 border-b border-slate-700 min-h-[46px]">
+          <div className="flex-shrink-0 flex items-center gap-2 px-4 py-2.5 bg-slate-800 theme-fixed border-b border-slate-700 min-h-[46px]">
             {selectedId ? (
               <>
                 {/* Title input */}
@@ -817,7 +817,7 @@ export function UmlEditor() {
                   className={cn(
                     "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors border flex-shrink-0",
                     isDirty
-                      ? "bg-primary-600 hover:bg-primary-500 border-primary-500 text-white"
+                      ? "bg-primary-600 theme-fixed hover:bg-primary-500 border-primary-500 text-white"
                       : "bg-slate-700 border-slate-600 text-slate-500 cursor-not-allowed"
                   )}
                 >
@@ -922,7 +922,7 @@ export function UmlEditor() {
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center px-8">
               {/* Illustration */}
-              <div className="w-20 h-20 rounded-2xl bg-slate-800 flex items-center justify-center">
+              <div className="w-20 h-20 rounded-2xl bg-slate-800 theme-fixed flex items-center justify-center">
                 <svg className="w-10 h-10 text-slate-600" viewBox="0 0 64 64" fill="none">
                   <rect x="8" y="8" width="48" height="48" rx="6" stroke="currentColor" strokeWidth="2" />
                   <rect x="18" y="18" width="28" height="8" rx="2" fill="currentColor" opacity="0.4" />
@@ -939,7 +939,7 @@ export function UmlEditor() {
               </div>
               <button
                 onClick={() => setNewModalOpen(true)}
-                className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-primary-600 hover:bg-primary-500 text-white rounded-lg transition-colors"
+                className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-primary-600 theme-fixed hover:bg-primary-500 text-white rounded-lg transition-colors"
               >
                 <svg className="w-4 h-4" viewBox="0 0 16 16" fill="currentColor">
                   <path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2" />

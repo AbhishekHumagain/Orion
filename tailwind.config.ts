@@ -1,4 +1,8 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
+import {
+  darkVariables, lightVariables, primary, semantic, surface, themeExtension,
+} from "./theme.tokens";
 
 const config: Config = {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
@@ -10,19 +14,8 @@ const config: Config = {
         // Shade1 = 41431B · Shade2 = 555733 · Shade3 = 696B4B
         // Shade4 = 7D7F63 · Shade5 = 91937B · Shade6 = A5A793 · Shade7 = B9BBAB
         // Gradient end = AEB784
-        primary: {
-          50:  "#f5f6ed",
-          100: "#e8ead4",
-          200: "#cdd0aa",   // lighter tint
-          300: "#B9BBAB",   // Shade7
-          400: "#A5A793",   // Shade6
-          500: "#91937B",   // Shade5
-          600: "#7D7F63",   // Shade4
-          700: "#696B4B",   // Shade3
-          800: "#555733",   // Shade2
-          900: "#41431B",   // Shade1 / brand base
-          950: "#2c2d12",   // deepest
-        },
+        // Defined in theme.tokens.ts, which also holds their dark-mode counterparts.
+        primary,
         // Gradient helper tokens
         gradient: {
           from: "#41431B",
@@ -30,18 +23,12 @@ const config: Config = {
           mid:  "#696B4B",
         },
         // Semantic
-        success: "#4a7c59",
-        warning: "#b47d2a",
-        error:   "#c0392b",
-        info:    "#2e6da4",
+        ...semantic,
         // Surface — warm neutral tints derived from brand
-        surface: {
-          DEFAULT: "#ffffff",
-          muted:   "#f7f7f2",   // warm off-white
-          subtle:  "#eeeee6",   // light olive tint
-          border:  "#d8d9c8",   // warm border
-        },
+        surface,
       },
+      // Light/dark: these classes resolve to CSS variables. See theme.tokens.ts.
+      ...themeExtension,
       fontFamily: {
         sans: ["Lato", "ui-sans-serif", "system-ui", "sans-serif"],
         mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"],
@@ -84,7 +71,17 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // The variables behind the theme-aware classes. Order matters: `.theme-fixed` comes
+    // last so that it wins over `.dark` and restores the light values for its subtree.
+    plugin(({ addBase }) => {
+      addBase({
+        ":root":        { ...lightVariables, "color-scheme": "light" },
+        ".dark":        { ...darkVariables,  "color-scheme": "dark" },
+        ".theme-fixed": { ...lightVariables, "color-scheme": "light" },
+      });
+    }),
+  ],
 };
 
 export default config;

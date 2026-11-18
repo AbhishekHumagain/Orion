@@ -121,7 +121,7 @@ export function AdminContentPage() {
               className={cn(
                 "flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors",
                 active
-                  ? "bg-primary-600 border-primary-600 text-white"
+                  ? "bg-primary-600 theme-fixed border-primary-600 text-white"
                   : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50",
               )}
             >

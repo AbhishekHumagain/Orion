@@ -24,6 +24,7 @@ import { FEATURES, FEATURE_ORDER, authorLabel, moderationDate, publishBlocked } 
 import { ModerationActionModal } from "../components/ModerationActionModal";
 import { ModerationPreviewModal } from "../components/ModerationPreviewModal";
 import type { ModeratedContent, ModerationFeature, ModerationListParams } from "@/types";
+import { LoadError } from "@/components/shared/LoadError";
 
 const PAGE_SIZE = 15;
 
@@ -58,7 +59,7 @@ export function AdminContentPage() {
   // Any change of filter starts again from the first page.
   useEffect(() => { setPage(1); }, [feature, term, status, author]);
 
-  const { data, isLoading, isFetching } = useModerationContent({
+  const { data, isLoading, isFetching, isError } = useModerationContent({
     feature:     feature ?? undefined,
     search:      term || undefined,
     isPublished: status === "" ? undefined : status === "published",
@@ -97,6 +98,8 @@ export function AdminContentPage() {
 
   return (
     <div className="space-y-6">
+      {isError && <LoadError what="the content list" />}
+
       {/* ── Header ───────────────────────────────────────────────────────── */}
       <div>
         <h1 className="heading-2">Content Moderation</h1>

@@ -2,6 +2,8 @@ import { createBrowserRouter, Navigate } from "react-router-dom";
 import { lazy } from "react";
 import { AuthGuard }  from "./guards/AuthGuard";
 import { RoleGuard }  from "./guards/RoleGuard";
+import { FeatureGuard } from "./guards/FeatureGuard";
+import { RouteError } from "@/components/shared/RouteError";
 import { GuestGuard } from "./guards/GuestGuard";
 import { ROUTES }     from "@/lib/constants";
 import { PLAYGROUND_CATEGORIES } from "@/features/playground/categories";
@@ -14,6 +16,7 @@ const AppLayout  = lazy(() => import("@/components/layout/AppLayout").then((m) =
 const LoginPage        = lazy(() => import("@/features/auth/pages/LoginPage").then((m) => ({ default: m.LoginPage })));
 const RegisterPage     = lazy(() => import("@/features/auth/pages/RegisterPage").then((m) => ({ default: m.RegisterPage })));
 const AcceptInvitePage = lazy(() => import("@/features/auth/pages/AcceptInvitePage").then((m) => ({ default: m.AcceptInvitePage })));
+const GoogleCallbackPage = lazy(() => import("@/features/auth/pages/GoogleCallbackPage").then((m) => ({ default: m.GoogleCallbackPage })));
 const ForgotPage       = lazy(() => import("@/features/auth/pages/ForgotPasswordPage").then((m) => ({ default: m.ForgotPasswordPage })));
 
 // ─── Dashboard ────────────────────────────────────────────────────────────────
@@ -50,6 +53,11 @@ const NotFoundPage = lazy(() => import("@/components/shared/NotFound").then((m) 
 
 // ─── Router ───────────────────────────────────────────────────────────────────
 export const router = createBrowserRouter([
+  {
+    // One error screen for every route: a page that throws, or whose code cannot be
+    // loaded because a deployment replaced it, lands here.
+    errorElement: <RouteError />,
+    children: [
   { path: ROUTES.HOME, element: <Navigate to={ROUTES.DASHBOARD} replace /> },
 
   // Public, and deliberately outside GuestGuard: an invitation link must render
@@ -58,6 +66,9 @@ export const router = createBrowserRouter([
     element: <AuthLayout />,
     children: [
       { path: ROUTES.INVITE, element: <AcceptInvitePage /> },
+      // The return leg of Google sign-in. Not behind GuestGuard: it is the page that
+      // creates the session, and must finish doing so before anything redirects.
+      { path: ROUTES.AUTH_CALLBACK, element: <GoogleCallbackPage /> },
     ],
   },
 
@@ -92,23 +103,30 @@ export const router = createBrowserRouter([
           // Content Library
           { path: ROUTES.CONTENT, element: <ContentPage /> },
 
-          // Programming Concepts — an index, then one route per subject
-          { path: ROUTES.PLAYGROUND, element: <PlaygroundPage /> },
-          ...PLAYGROUND_CATEGORIES.map((c) => ({
-            path:    c.path,
-            element: <PlaygroundCategoryPage />,
-          })),
+          // Programming Concepts — an index, then one route per subject.
+          // Each feature sits behind its flag, which an administrator can switch off per role.
+          {
+            element: <FeatureGuard feature="Playground" />,
+            children: [
+              { path: ROUTES.PLAYGROUND, element: <PlaygroundPage /> },
+              ...PLAYGROUND_CATEGORIES.map((c) => ({
+                path:    c.path,
+                element: <PlaygroundCategoryPage />,
+              })),
+            ],
+          },
 
           // SDLC tools
-          { path: ROUTES.SRS, element: <SrsPage /> },
-          { path: ROUTES.UML, element: <UmlPage /> },
-          { path: ROUTES.WBS, element: <WbsPage /> },
+          { element: <FeatureGuard feature="Srs" />, children: [{ path: ROUTES.SRS, element: <SrsPage /> }] },
+          { element: <FeatureGuard feature="Uml" />, children: [{ path: ROUTES.UML, element: <UmlPage /> }] },
+          { element: <FeatureGuard feature="Wbs" />, children: [{ path: ROUTES.WBS, element: <WbsPage /> }] },
 
           // Student progress — for the people who teach
           {
             element: <RoleGuard allowedRoles={["Teacher", "SuperAdmin"]} />,
             children: [
-              { path: ROUTES.ANALYTICS, element: <AnalyticsPage /> },
+              // Analytics reports on Programming Concepts, so it goes when that does.
+              { element: <FeatureGuard feature="Playground" />, children: [{ path: ROUTES.ANALYTICS, element: <AnalyticsPage /> }] },
             ],
           },
 
@@ -129,4 +147,6 @@ export const router = createBrowserRouter([
   },
 
   { path: "*", element: <NotFoundPage /> },
+    ],
+  },
 ]);

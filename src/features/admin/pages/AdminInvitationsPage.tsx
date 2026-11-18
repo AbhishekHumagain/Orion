@@ -21,6 +21,7 @@ import {
   useRevokeInvitation,
 } from "../hooks/useInvitations";
 import type { TeacherInvitation, TeacherInvitationStatus } from "@/types";
+import { LoadError } from "@/components/shared/LoadError";
 
 const statusOptions = [
   { value: "",         label: "All statuses" },
@@ -64,7 +65,7 @@ export function AdminInvitationsPage() {
   const [creating, setCreating] = useState(false);
   const [revoking, setRevoking] = useState<TeacherInvitation | null>(null);
 
-  const { data, isLoading } = useInvitations(status ? { status } : undefined);
+  const { data, isLoading, isError } = useInvitations(status ? { status } : undefined);
   const resend = useResendInvitation();
   const revoke = useRevokeInvitation();
 
@@ -89,6 +90,8 @@ export function AdminInvitationsPage() {
 
   return (
     <div className="space-y-6">
+      {isError && <LoadError what="the invitations" />}
+
       {/* ── Header ───────────────────────────────────────────────────────── */}
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>

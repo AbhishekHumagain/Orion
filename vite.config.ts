@@ -23,6 +23,7 @@ export default defineConfig({
   },
   build: {
     outDir: "dist",
-    sourcemap: true,
+    // Not shipped: they would publish the whole original source next to the bundle.
+    sourcemap: false,
   },
 });

@@ -79,7 +79,9 @@ export function useCreateTeacher() {
     mutationFn: (body: CreateTeacherRequest) => boInvitationsApi.createTeacher(body),
     onSuccess: () => {
       toast.success("Teacher account created.");
-      void queryClient.invalidateQueries({ queryKey: ["users"] });
+      // The new account belongs in User Management and in the dashboard's counts.
+      void queryClient.invalidateQueries({ queryKey: QK.admin.users });
+      void queryClient.invalidateQueries({ queryKey: QK.admin.stats });
     },
   });
 }

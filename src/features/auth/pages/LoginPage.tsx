@@ -7,6 +7,9 @@ import { Button } from "@/components/ui/Button";
 import { loginSchema, type LoginFormValues } from "@/lib/validators";
 import { ROUTES } from "@/lib/constants";
 import { useLogin } from "../hooks/useAuth";
+import { startGoogleSignIn } from "../google";
+import { apiErrorMessage } from "@/lib/apiError";
+import toast from "react-hot-toast";
 
 export function LoginPage() {
   const { mutate: login, isPending } = useLogin();
@@ -74,8 +77,8 @@ export function LoginPage() {
         type="button"
         className="w-full flex items-center justify-center gap-2 rounded-lg border border-surface-border bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
         onClick={() => {
-          // Navigate to Google OAuth flow
-          window.location.href = `${import.meta.env.VITE_API_BASE_URL}/api/auth/google?redirectUri=${encodeURIComponent(window.location.origin + "/auth/callback")}`;
+          startGoogleSignIn().catch((error) =>
+            toast.error(apiErrorMessage(error, "Google sign-in is not available right now.")));
         }}
       >
         {/* Google icon */}

@@ -6,6 +6,7 @@ import { ROUTES } from "@/lib/constants";
 import { useDebounce } from "@/hooks/useDebounce";
 import { categoryLabel, lessonPath } from "@/features/playground/categories";
 import { searchPages } from "../pages";
+import { useFeatures } from "@/hooks/useFeatures";
 import type { SearchHit, SearchHitKind } from "@/types";
 
 /** The server ignores shorter terms; so do we, to keep the two in step. */
@@ -63,6 +64,7 @@ function toItem(hit: SearchHit): SearchItem {
  */
 export function useGlobalSearch(term: string) {
   const role      = useAuthStore((s) => s.user?.role);
+  const { isEnabled } = useFeatures();
   const trimmed   = term.trim();
   const debounced = useDebounce(trimmed, 250);
   const active    = trimmed.length >= MIN_SEARCH_LENGTH;
@@ -79,13 +81,13 @@ export function useGlobalSearch(term: string) {
 
   const items = useMemo<SearchItem[]>(() => {
     if (!active) return [];
-    const pages = searchPages(trimmed, role).map((p): SearchItem => ({
+    const pages = searchPages(trimmed, role, isEnabled).map((p): SearchItem => ({
       key: `page-${p.path}`, group: "Pages", kind: "Page",
       title: p.label, detail: p.detail, to: p.path, isDraft: false,
     }));
     const hits = canFetch ? (query.data?.hits ?? []).map(toItem) : [];
     return [...pages, ...hits];
-  }, [active, canFetch, trimmed, role, query.data]);
+  }, [active, canFetch, trimmed, role, isEnabled, query.data]);
 
   return {
     items,

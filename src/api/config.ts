@@ -1,5 +1,11 @@
 /** Where the API lives. Kept apart from the Axios client so the session module can use it too. */
-export const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "https://localhost:7047").replace(/\/+$/, "");
+// With no VITE_API_BASE_URL, a development server talks to the API on localhost and a
+// production build to its own origin (the proxy in front of it). The localhost default
+// used to apply to both, so a production build made without the variable called
+// https://localhost:7047 from every visitor's browser.
+export const BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? "https://localhost:7047" : "")
+).replace(/\/+$/, "");
 
 /**
  * Always-absolute API origin, for the routes that must bypass `apiClient`'s baseURL.

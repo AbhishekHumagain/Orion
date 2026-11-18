@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useFeatures } from "@/hooks/useFeatures";
 import toast from "react-hot-toast";
 import { wbsApi } from "@/api";
 import type {
@@ -76,11 +77,14 @@ function normaliseId(raw: unknown): string {
 // ─── Queries ──────────────────────────────────────────────────────────────────
 
 export function useWbsDocuments() {
+  const { canFetch } = useFeatures();
   return useQuery({
     queryKey:  wbsKeys.all,
     queryFn:   () => wbsApi.getAll(),
     select:    normaliseList,
     staleTime: 2 * 60 * 1000,
+    // Pages that span features (dashboards, the library) must not ask for one that is off.
+    enabled:   canFetch("Wbs"),
   });
 }
 

@@ -1,10 +1,7 @@
 import { apiClient, API_ORIGIN } from "./client";
 import type {
-  ApiResponse,
   ExecuteCodeRequest,
   ExecuteCodeResponse,
-  CodeSnippet,
-  SaveSnippetRequest,
   PlaygroundCategory,
   PlaygroundLesson,
   PlaygroundLessonDetail,
@@ -169,14 +166,4 @@ export const playgroundApi = {
     apiClient
       .patch<SaveExampleResponse>(`${BO}/examples/${exampleId}/save`, body)
       .then((r) => r.data),
-
-  // ─── Snippets  (personal scratch-pad, Student) ───────────────────────────────
-  getSnippets: () =>
-    apiClient.get<ApiResponse<CodeSnippet[]>>(`${PUB}/snippets`).then((r) => r.data),
-
-  saveSnippet: (body: SaveSnippetRequest) =>
-    apiClient.post<ApiResponse<CodeSnippet>>(`${PUB}/snippets`, body).then((r) => r.data),
-
-  deleteSnippet: (id: string) =>
-    apiClient.delete<ApiResponse<null>>(`${PUB}/snippets/${id}`).then((r) => r.data),
 };

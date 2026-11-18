@@ -50,13 +50,13 @@ export const authApi = {
       .then((r) => r.data),
 
   /**
-   * GET /api/auth/google?redirectUri=...
-   * Get the Google OAuth authorization URL.
-   * Open in browser to start Google login flow.
+   * GET /api/auth/google?redirectUri=...&state=...
+   * The address to send the browser to for Google sign-in. `redirectUri` must be on this
+   * app's own origin; `state` is a random value the caller keeps and checks on return.
    */
-  getGoogleAuthUrl: (redirectUri: string) =>
+  getGoogleAuthUrl: (redirectUri: string, state: string) =>
     apiClient
-      .get<string>("/auth/google", { params: { redirectUri } })
+      .get<{ authUrl: string }>("/auth/google", { params: { redirectUri, state } })
       .then((r) => r.data),
 
   /**

@@ -1,4 +1,3 @@
-import type { UserRole } from "./auth.types";
 
 // ─── Dashboard stats (GET /api-bo/dashboard/stats) ───────────────────────────
 // Mirrors Static.Application.Backoffice.Dashboard.Dtos.DashboardStatsDto.
@@ -80,21 +79,4 @@ export interface KeycloakUser {
 export interface BoUsersResponse {
   data:  KeycloakUser[];
   total: number;
-}
-
-// ─── Feature flags (client-only placeholder — no backend yet) ────────────────
-
-export interface FeatureFlag {
-  id:                string;
-  key:               string;
-  label:             string;
-  description:       string;
-  enabledForRoles:   UserRole[];
-  isGloballyEnabled: boolean;
-  updatedAt:         string;
-}
-
-export interface UpdateFeatureFlagRequest {
-  isGloballyEnabled?: boolean;
-  enabledForRoles?:   UserRole[];
 }

@@ -11,6 +11,7 @@ import {
   SparklesIcon,
 } from "@heroicons/react/24/outline";
 import { useAuthStore } from "@/store";
+import { useFeatures } from "@/hooks/useFeatures";
 import { ROUTES } from "@/lib/constants";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -21,6 +22,8 @@ import { useAllLessons, useCompletedLessonIds } from "@/features/playground/hook
 import { useSrsDocuments } from "@/features/sdlc/hooks/useSrs";
 import { useUmlDiagrams } from "@/features/sdlc/hooks/useUml";
 import { useWbsDocuments } from "@/features/sdlc/hooks/useWbs";
+import { LoadError } from "@/components/shared/LoadError";
+import { asButton } from "@/lib/a11y";
 
 // ─── Greeting helpers ─────────────────────────────────────────────────────────
 
@@ -58,7 +61,7 @@ function StatCard({
         "bg-white border border-surface-border rounded-xl p-5 flex items-center gap-4",
         onClick && "cursor-pointer hover:shadow-card-md hover:-translate-y-0.5 transition-all duration-200"
       )}
-      onClick={onClick}
+      {...asButton(onClick)}
     >
       <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0", bgColor)}>
         <span className={cn("w-6 h-6", color)}>{icon}</span>
@@ -93,7 +96,7 @@ function SdlcToolCard({
   return (
     <div
       className="group relative flex flex-col gap-3 p-5 rounded-xl border border-surface-border hover:border-primary-300 hover:shadow-card-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer bg-white overflow-hidden"
-      onClick={() => navigate(route)}
+      {...asButton(() => navigate(route))}
     >
       <div className={cn("absolute -top-4 -right-4 w-20 h-20 rounded-full opacity-10", bg)} />
       <div className={cn("w-10 h-10 rounded-lg flex items-center justify-center", bg)}>
@@ -135,7 +138,7 @@ function PlaygroundCard({
   return (
     <div
       className="group p-4 rounded-xl border border-surface-border hover:border-primary-300 hover:shadow-card-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer bg-white"
-      onClick={() => navigate(route)}
+      {...asButton(() => navigate(route))}
     >
       <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center mb-3", accent)}>
         <span className="w-5 h-5 text-white">{icon}</span>
@@ -161,13 +164,15 @@ const FEATURED_SUBJECTS: { icon: React.ReactNode; accent: string }[] = [
 export function StudentDashboard() {
   const user     = useAuthStore((s) => s.user);
   const navigate = useNavigate();
+  // Anything belonging to a feature an administrator has switched off is left out.
+  const { isEnabled } = useFeatures();
 
   // Students only ever receive published lessons.
-  const { data: lessons  = [], isLoading: loadingLessons } = useAllLessons(false);
+  const { data: lessons  = [], isLoading: loadingLessons, isError: lessonsFailed } = useAllLessons(false);
   const { data: completed } = useCompletedLessonIds(true);
-  const { data: srsDocs  = [], isLoading: loadingSrs     } = useSrsDocuments();
-  const { data: umlDiags = [], isLoading: loadingUml     } = useUmlDiagrams();
-  const { data: wbsDocs  = [], isLoading: loadingWbs     } = useWbsDocuments();
+  const { data: srsDocs  = [], isLoading: loadingSrs,     isError: srsFailed } = useSrsDocuments();
+  const { data: umlDiags = [], isLoading: loadingUml,     isError: umlFailed } = useUmlDiagrams();
+  const { data: wbsDocs  = [], isLoading: loadingWbs,     isError: wbsFailed } = useWbsDocuments();
 
   const sdlcTotal        = srsDocs.length + umlDiags.length + wbsDocs.length;
   // Lessons still to do come first, so the list always offers a next step.
@@ -183,6 +188,8 @@ export function StudentDashboard() {
 
   return (
     <div className="space-y-6 pb-8">
+      {(lessonsFailed || srsFailed || umlFailed || wbsFailed) && <LoadError what="your dashboard" />}
+
 
       {/* ── Welcome hero ────────────────────────────────────────────────── */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary-900 via-primary-800 to-primary-700 p-6 text-white">
@@ -212,12 +219,12 @@ export function StudentDashboard() {
           {/* Quick-nav pills */}
           <div className="flex flex-wrap gap-2 mt-4">
             {[
-              { label: "Programming Concepts", route: ROUTES.PLAYGROUND },
-              { label: "Content Library",      route: ROUTES.CONTENT },
-              { label: "SRS",        route: ROUTES.SRS },
-              { label: "UML",        route: ROUTES.UML },
-              { label: "WBS",        route: ROUTES.WBS },
-            ].map(({ label, route }) => (
+              { label: "Programming Concepts", route: ROUTES.PLAYGROUND, on: isEnabled("Playground") },
+              { label: "Content Library",      route: ROUTES.CONTENT,    on: true },
+              { label: "SRS",        route: ROUTES.SRS, on: isEnabled("Srs") },
+              { label: "UML",        route: ROUTES.UML, on: isEnabled("Uml") },
+              { label: "WBS",        route: ROUTES.WBS, on: isEnabled("Wbs") },
+            ].filter((link) => link.on).map(({ label, route }) => (
               <button
                 key={route}
                 onClick={() => navigate(route)}
@@ -232,6 +239,7 @@ export function StudentDashboard() {
 
       {/* ── Stats row ───────────────────────────────────────────────────── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {isEnabled("Srs") && (
         <StatCard
           label="SRS Documents"
           value={loadingSrs ? "…" : srsDocs.length}
@@ -241,6 +249,8 @@ export function StudentDashboard() {
           loading={loadingSrs}
           onClick={() => navigate(ROUTES.SRS)}
         />
+        )}
+        {isEnabled("Uml") && (
         <StatCard
           label="UML Diagrams"
           value={loadingUml ? "…" : umlDiags.length}
@@ -250,6 +260,8 @@ export function StudentDashboard() {
           loading={loadingUml}
           onClick={() => navigate(ROUTES.UML)}
         />
+        )}
+        {isEnabled("Wbs") && (
         <StatCard
           label="WBS Plans"
           value={loadingWbs ? "…" : wbsDocs.length}
@@ -259,6 +271,8 @@ export function StudentDashboard() {
           loading={loadingWbs}
           onClick={() => navigate(ROUTES.WBS)}
         />
+        )}
+        {isEnabled("Playground") && (
         <StatCard
           label="Lessons Available"
           value={loadingLessons ? "…" : lessons.length}
@@ -268,6 +282,7 @@ export function StudentDashboard() {
           loading={loadingLessons}
           onClick={() => navigate(ROUTES.PLAYGROUND)}
         />
+        )}
       </div>
 
       {/* ── SDLC Workspace ──────────────────────────────────────────────── */}
@@ -279,6 +294,7 @@ export function StudentDashboard() {
           )}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {isEnabled("Srs") && (
           <SdlcToolCard
             label="SRS Builder"
             icon={<DocumentTextIcon />}
@@ -289,6 +305,8 @@ export function StudentDashboard() {
             route={ROUTES.SRS}
             loading={loadingSrs}
           />
+          )}
+          {isEnabled("Uml") && (
           <SdlcToolCard
             label="UML Editor"
             icon={<PresentationChartBarIcon />}
@@ -299,6 +317,8 @@ export function StudentDashboard() {
             route={ROUTES.UML}
             loading={loadingUml}
           />
+          )}
+          {isEnabled("Wbs") && (
           <SdlcToolCard
             label="WBS Planner"
             icon={<RectangleStackIcon />}
@@ -309,6 +329,7 @@ export function StudentDashboard() {
             route={ROUTES.WBS}
             loading={loadingWbs}
           />
+          )}
         </div>
       </div>
 

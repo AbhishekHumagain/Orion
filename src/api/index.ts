@@ -1,11 +1,11 @@
 export { apiClient, resolveApiUrl } from "./client";
 export { authApi } from "./auth.api";
-export { usersApi, boUsersApi, fileApi, utilsApi } from "./user.api";
-export { contentApi } from "./content.api";
+export { usersApi, boUsersApi } from "./user.api";
 export { playgroundApi } from "./playground.api";
 export { srsApi, umlApi, wbsApi } from "./sdlc.api";
 export { adminApi } from "./admin.api";
 export { moderationApi } from "./moderation.api";
+export { featuresApi } from "./features.api";
 export { invitationsApi, boInvitationsApi } from "./invitation.api";
 export { profileApi } from "./profile.api";
 export { notificationsApi } from "./notification.api";

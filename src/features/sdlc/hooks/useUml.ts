@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useFeatures } from "@/hooks/useFeatures";
 import toast from "react-hot-toast";
 import { umlApi } from "@/api";
 import type {
@@ -43,11 +44,14 @@ function normalizeDiagram(raw: unknown): UmlDiagram {
 
 /** Fetch all saved diagrams for the current user */
 export function useUmlDiagrams() {
+  const { canFetch } = useFeatures();
   return useQuery({
     queryKey: umlKeys.all,
     queryFn:  () => umlApi.getAll(),
     select:   normalizeDiagrams,
     staleTime: 2 * 60 * 1000,
+    // Pages that span features (dashboards, the library) must not ask for one that is off.
+    enabled:  canFetch("Uml"),
   });
 }
 

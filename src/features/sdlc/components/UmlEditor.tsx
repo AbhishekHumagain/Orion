@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useAuthStore } from "@/store";
 import Editor, { type Monaco } from "@monaco-editor/react";
 import { Spinner }       from "@/components/ui/Spinner";
@@ -13,6 +13,7 @@ import {
   useDeleteUmlDiagram,
   useSetUmlVisibility,
 } from "../hooks/useUml";
+import { useDebounce } from "@/hooks/useDebounce";
 import { useOpenDocFromUrl } from "../hooks/useOpenDocFromUrl";
 import { useCanEdit } from "../hooks/useCanEdit";
 import { ViewOnlyBadge } from "./ViewOnlyBadge";
@@ -197,17 +198,6 @@ UMLAPI   --> DB
 
 @enduml`,
 };
-
-// ─── Debounce hook ────────────────────────────────────────────────────────────
-
-function useDebounce<T>(value: T, delay: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(t);
-  }, [value, delay]);
-  return debounced;
-}
 
 // ─── PlantUML Monaco language ─────────────────────────────────────────────────
 
@@ -524,6 +514,15 @@ function PreviewPanel({
 }) {
   const [zoom, setZoom] = useState(100);
 
+  // Shown as an image, never inserted into the page as markup. The SVG is built from
+  // diagram text that may be someone else's (a published diagram opened view-only), and
+  // an <img> cannot run script or reach this page, whatever the SVG contains.
+  const url = useMemo(
+    () => (svg ? URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })) : null),
+    [svg],
+  );
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+
   return (
     <div className="flex flex-col h-full">
       {/* Toolbar */}
@@ -534,6 +533,8 @@ function PreviewPanel({
         <div className="flex items-center gap-1">
           <button
             onClick={() => setZoom((z) => Math.max(25, z - 25))}
+            aria-label="Zoom out"
+            title="Zoom out"
             className="w-6 h-6 flex items-center justify-center rounded text-slate-400 hover:bg-slate-100 text-xs font-bold"
           >
             −
@@ -541,6 +542,8 @@ function PreviewPanel({
           <span className="text-xs text-slate-500 w-9 text-center">{zoom}%</span>
           <button
             onClick={() => setZoom((z) => Math.min(200, z + 25))}
+            aria-label="Zoom in"
+            title="Zoom in"
             className="w-6 h-6 flex items-center justify-center rounded text-slate-400 hover:bg-slate-100 text-xs font-bold"
           >
             +
@@ -548,6 +551,7 @@ function PreviewPanel({
           <button
             onClick={() => setZoom(100)}
             className="px-1.5 h-6 flex items-center justify-center rounded text-slate-400 hover:bg-slate-100 text-xs"
+            aria-label="Reset zoom"
             title="Reset zoom"
           >
             ↺
@@ -574,12 +578,13 @@ function PreviewPanel({
             <p className="text-sm text-slate-400">Write PlantUML code to see your diagram here.</p>
             <p className="text-xs text-slate-300">Preview updates automatically as you type.</p>
           </div>
-        ) : svg ? (
+        ) : url ? (
           <div
             style={{ transform: `scale(${zoom / 100})`, transformOrigin: "top center" }}
             className="flex items-start justify-center transition-transform duration-150"
-            dangerouslySetInnerHTML={{ __html: svg }}
-          />
+          >
+            <img src={url} alt="Diagram preview" className="max-w-none" />
+          </div>
         ) : (
           <div className="flex flex-col items-center justify-center h-full gap-2 text-center">
             <svg className="w-10 h-10 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -652,7 +657,11 @@ export function UmlEditor() {
 
   useEffect(() => {
     if (!debouncedContent.trim()) {
+      // Also stop any render in flight and clear the spinner: an aborted request skips
+      // its own clean-up, so without this "Rendering…" stayed on screen for good.
+      renderAbortRef.current?.abort();
       setSvgContent("");
+      setIsRendering(false);
       return;
     }
 
@@ -664,7 +673,8 @@ export function UmlEditor() {
     setIsRendering(true);
 
     umlApi
-      .renderLive(debouncedContent)
+      // The signal actually cancels the request; before, it was only checked afterwards.
+      .renderLive(debouncedContent, ctrl.signal)
       .then((svg) => {
         if (!ctrl.signal.aborted) {
           setSvgContent(typeof svg === "string" ? svg : "");

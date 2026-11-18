@@ -15,7 +15,8 @@ export const ROUTES = {
   LOGIN:    "/login",
   REGISTER: "/register",
   FORGOT:   "/forgot-password",
-  RESET:    "/reset-password",
+  // Where Keycloak returns the browser after "Continue with Google".
+  AUTH_CALLBACK: "/auth/callback",
   // Public: redeeming a teacher invitation. The token is the credential, so this
   // route must stay outside the authenticated shell.
   INVITE:   "/invite/:token",
@@ -41,7 +42,6 @@ export const ROUTES = {
   WBS: "/sdlc/wbs",
 
   // Extras
-  CHAT: "/chat",
 
   // Admin
   ADMIN:          "/admin",
@@ -70,6 +70,7 @@ export const QK = {
   uml:  { all: ["uml"], detail: (id: string) => ["uml", id] },
   wbs:  { all: ["wbs"], detail: (id: string) => ["wbs", id] },
   profile: { me: ["profile", "me"] },
+  features: { mine: ["features", "mine"] },
   notifications: { all: (p?: object) => ["notifications", p ?? {}] },
   invitations: {
     all:     (p?: object) => ["invitations", p ?? {}],

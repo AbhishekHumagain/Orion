@@ -15,6 +15,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { CheckCircleIcon as CheckCircleSolid } from "@heroicons/react/24/solid";
 import { useAuthStore } from "@/store";
+import { useFeatures } from "@/hooks/useFeatures";
 import { ROUTES } from "@/lib/constants";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -22,6 +23,8 @@ import { cn } from "@/lib/utils";
 import { useSrsDocuments } from "@/features/sdlc/hooks/useSrs";
 import { useUmlDiagrams } from "@/features/sdlc/hooks/useUml";
 import { useWbsDocuments } from "@/features/sdlc/hooks/useWbs";
+import { LoadError } from "@/components/shared/LoadError";
+import { asButton } from "@/lib/a11y";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -71,7 +74,7 @@ function StatCard({
         "relative overflow-hidden bg-white border border-surface-border rounded-xl p-5",
         onClick && "cursor-pointer hover:shadow-card-md hover:-translate-y-0.5 transition-all duration-200"
       )}
-      onClick={onClick}
+      {...asButton(onClick)}
     >
       <div className={cn("absolute -top-6 -right-6 w-24 h-24 rounded-full opacity-10", colorBg)} />
       <div className="flex items-start justify-between gap-3 relative">
@@ -161,7 +164,9 @@ function SdlcSectionCard({
               <div
                 key={item.id}
                 className="flex items-center justify-between py-2 group cursor-pointer"
-                onClick={() => navigate(route)}
+                // ?doc= opens this document in the editor; without it the row landed on
+                // an empty editor and the teacher had to find the document again.
+                {...asButton(() => navigate(`${route}?doc=${item.id}`))}
               >
                 <div className="flex items-center gap-2 min-w-0">
                   {item.isPublished ? (
@@ -219,10 +224,12 @@ export function TeacherDashboard() {
   const user     = useAuthStore((s) => s.user);
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<"all" | "published" | "draft">("all");
+  // Anything belonging to a feature an administrator has switched off is left out.
+  const { isEnabled } = useFeatures();
 
-  const { data: srsDocs  = [], isLoading: loadingSrs } = useSrsDocuments();
-  const { data: umlDiags = [], isLoading: loadingUml } = useUmlDiagrams();
-  const { data: wbsDocs  = [], isLoading: loadingWbs } = useWbsDocuments();
+  const { data: srsDocs  = [], isLoading: loadingSrs, isError: srsFailed } = useSrsDocuments();
+  const { data: umlDiags = [], isLoading: loadingUml, isError: umlFailed } = useUmlDiagrams();
+  const { data: wbsDocs  = [], isLoading: loadingWbs, isError: wbsFailed } = useWbsDocuments();
 
   const sdlcLoading    = loadingSrs || loadingUml || loadingWbs;
   const totalSdlc      = srsDocs.length + umlDiags.length + wbsDocs.length;
@@ -236,6 +243,8 @@ export function TeacherDashboard() {
 
   return (
     <div className="space-y-6 pb-8">
+      {(srsFailed || umlFailed || wbsFailed) && <LoadError what="your dashboard" />}
+
 
       {/* ── Welcome hero ────────────────────────────────────────────────── */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary-900 via-primary-800 to-primary-700 p-6 text-white">
@@ -267,14 +276,13 @@ export function TeacherDashboard() {
         {/* Quick-nav pills */}
         <div className="flex flex-wrap gap-2 mt-4 relative">
           {[
-            { label: "SRS Builder",  route: ROUTES.SRS },
-            { label: "UML Editor",   route: ROUTES.UML },
-            { label: "WBS Planner",  route: ROUTES.WBS },
-            { label: "Programming Concepts", route: ROUTES.PLAYGROUND },
-            { label: "Content Library",      route: ROUTES.CONTENT },
-            { label: "Analytics",            route: ROUTES.ANALYTICS },
-            { label: "Chat",                 route: ROUTES.CHAT },
-          ].map(({ label, route }) => (
+            { label: "SRS Builder",  route: ROUTES.SRS, on: isEnabled("Srs") },
+            { label: "UML Editor",   route: ROUTES.UML, on: isEnabled("Uml") },
+            { label: "WBS Planner",  route: ROUTES.WBS, on: isEnabled("Wbs") },
+            { label: "Programming Concepts", route: ROUTES.PLAYGROUND, on: isEnabled("Playground") },
+            { label: "Content Library",      route: ROUTES.CONTENT,    on: true },
+            { label: "Analytics",            route: ROUTES.ANALYTICS,  on: isEnabled("Playground") },
+          ].filter((link) => link.on).map(({ label, route }) => (
             <button
               key={route}
               onClick={() => navigate(route)}
@@ -288,6 +296,7 @@ export function TeacherDashboard() {
 
       {/* ── Stats row ───────────────────────────────────────────────────── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {isEnabled("Srs") && (
         <StatCard
           label="SRS Documents"
           value={loadingSrs ? "…" : srsDocs.length}
@@ -298,6 +307,8 @@ export function TeacherDashboard() {
           loading={loadingSrs}
           onClick={() => navigate(ROUTES.SRS)}
         />
+        )}
+        {isEnabled("Uml") && (
         <StatCard
           label="UML Diagrams"
           value={loadingUml ? "…" : umlDiags.length}
@@ -308,6 +319,8 @@ export function TeacherDashboard() {
           loading={loadingUml}
           onClick={() => navigate(ROUTES.UML)}
         />
+        )}
+        {isEnabled("Wbs") && (
         <StatCard
           label="WBS Plans"
           value={loadingWbs ? "…" : wbsDocs.length}
@@ -318,6 +331,7 @@ export function TeacherDashboard() {
           loading={loadingWbs}
           onClick={() => navigate(ROUTES.WBS)}
         />
+        )}
         <StatCard
           label="Total Published"
           value={sdlcLoading ? "…" : publishedSdlc}
@@ -336,36 +350,46 @@ export function TeacherDashboard() {
         <div className="flex flex-col gap-4">
           <h3 className="text-base font-semibold text-slate-900">Quick Actions</h3>
           <div className="grid grid-cols-2 gap-3">
+            {isEnabled("Srs") && (
             <QuickAction
               label="New SRS Doc"
               icon={<DocumentTextIcon />}
               onClick={() => navigate(ROUTES.SRS)}
             />
+            )}
+            {isEnabled("Uml") && (
             <QuickAction
               label="New UML Diagram"
               icon={<PresentationChartBarIcon />}
               onClick={() => navigate(ROUTES.UML)}
             />
+            )}
+            {isEnabled("Wbs") && (
             <QuickAction
               label="New WBS Plan"
               icon={<RectangleStackIcon />}
               onClick={() => navigate(ROUTES.WBS)}
             />
+            )}
             <QuickAction
               label="Content Library"
               icon={<BookOpenIcon />}
               onClick={() => navigate(ROUTES.CONTENT)}
             />
+            {isEnabled("Playground") && (
             <QuickAction
               label="Programming Concepts"
               icon={<CodeBracketIcon />}
               onClick={() => navigate(ROUTES.PLAYGROUND)}
             />
+            )}
+            {isEnabled("Playground") && (
             <QuickAction
               label="Analytics"
               icon={<ChartBarIcon />}
               onClick={() => navigate(ROUTES.ANALYTICS)}
             />
+            )}
           </div>
 
           {/* Publish summary */}
@@ -432,6 +456,7 @@ export function TeacherDashboard() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {isEnabled("Srs") && (
             <SdlcSectionCard
               label="SRS Documents"
               icon={<DocumentTextIcon />}
@@ -441,6 +466,8 @@ export function TeacherDashboard() {
               accent="bg-emerald-600"
               bg="bg-emerald-50/60"
             />
+            )}
+            {isEnabled("Uml") && (
             <SdlcSectionCard
               label="UML Diagrams"
               icon={<PresentationChartBarIcon />}
@@ -450,6 +477,8 @@ export function TeacherDashboard() {
               accent="bg-blue-600"
               bg="bg-blue-50/60"
             />
+            )}
+            {isEnabled("Wbs") && (
             <SdlcSectionCard
               label="WBS Plans"
               icon={<RectangleStackIcon />}
@@ -459,6 +488,7 @@ export function TeacherDashboard() {
               accent="bg-violet-600"
               bg="bg-violet-50/60"
             />
+            )}
           </div>
         </div>
       </div>

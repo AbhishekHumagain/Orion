@@ -137,9 +137,9 @@ export const umlApi = {
    * Use for the editor preview pane.
    * Response Content-Type: image/svg+xml
    */
-  renderLive: (content: string) =>
+  renderLive: (content: string, signal?: AbortSignal) =>
     apiClient
-      .post<string>("/uml/render", { content }, { responseType: "text" as const })
+      .post<string>("/uml/render", { content }, { responseType: "text" as const, signal })
       .then((r) => r.data),
 };
 

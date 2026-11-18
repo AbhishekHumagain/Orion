@@ -92,7 +92,7 @@ function ToolbarBtn({
       className={cn(
         "w-7 h-7 flex items-center justify-center rounded text-sm transition-colors select-none",
         active
-          ? "bg-primary-700 text-white"
+          ? "bg-primary-700 theme-fixed text-white"
           : "text-slate-600 hover:bg-slate-200 hover:text-slate-900",
         disabled && "opacity-40 cursor-not-allowed",
         className,
@@ -397,7 +397,7 @@ function SectionEditor({
           className={cn(
             "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex-shrink-0",
             isDirty
-              ? "bg-primary-600 hover:bg-primary-500 text-white"
+              ? "bg-primary-600 theme-fixed hover:bg-primary-500 text-white"
               : "bg-slate-100 text-slate-400 cursor-not-allowed"
           )}
         >
@@ -562,7 +562,7 @@ function NewDocumentModal({
             <button
               type="submit"
               disabled={!title.trim() || isCreating}
-              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-primary-600 hover:bg-primary-500 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-primary-600 theme-fixed hover:bg-primary-500 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {isCreating && <Spinner size="xs" className="text-white" />}
               Create Document
@@ -612,7 +612,7 @@ function DocumentSidebar({
                   onClick={() => onSelect(d.id)}
                   className={cn(
                     "w-full text-left px-3 py-2.5 rounded-lg transition-all duration-150",
-                    selectedId === d.id ? "bg-primary-600 text-white shadow-sm" : "hover:bg-slate-100 text-slate-700"
+                    selectedId === d.id ? "bg-primary-600 theme-fixed text-white shadow-sm" : "hover:bg-slate-100 text-slate-700"
                   )}
                 >
                   <p className="text-xs font-semibold truncate leading-snug">{d.title}</p>
@@ -868,7 +868,7 @@ function DocumentMetaBar({
         onClick={onExportPdf}
         disabled={isExporting}
         title="Export as PDF"
-        className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-primary-700 hover:bg-primary-600 rounded-lg transition-colors disabled:opacity-60"
+        className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-primary-700 theme-fixed hover:bg-primary-600 rounded-lg transition-colors disabled:opacity-60"
       >
         {isExporting ? (
           <Spinner size="xs" className="text-white" />
@@ -1233,7 +1233,7 @@ export function SrsEditor() {
                     {canEdit && (
                     <button
                       onClick={handleAddSection} disabled={isAdding}
-                      className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-primary-600 hover:bg-primary-500 text-white rounded-lg transition-colors disabled:opacity-50"
+                      className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-primary-600 theme-fixed hover:bg-primary-500 text-white rounded-lg transition-colors disabled:opacity-50"
                     >
                       {isAdding ? <Spinner size="xs" className="text-white" /> : null}
                       Add First Section
@@ -1264,7 +1264,7 @@ export function SrsEditor() {
             </div>
             <button
               onClick={() => setNewDocModalOpen(true)}
-              className="flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-primary-600 hover:bg-primary-500 text-white rounded-lg transition-colors"
+              className="flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-primary-600 theme-fixed hover:bg-primary-500 text-white rounded-lg transition-colors"
             >
               <svg className="w-4 h-4" viewBox="0 0 16 16" fill="currentColor">
                 <path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/>

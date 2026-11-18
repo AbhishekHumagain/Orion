@@ -110,7 +110,7 @@ export function WalkthroughStep({ lesson, canEdit }: Props) {
                 className={cn(
                   "px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors",
                   ex.id === active.id
-                    ? "bg-primary-800 text-white border-primary-800"
+                    ? "bg-primary-800 theme-fixed text-white border-primary-800"
                     : "bg-white text-slate-600 border-surface-border hover:bg-surface-muted",
                   canEdit && "pr-7",
                 )}
@@ -141,10 +141,10 @@ export function WalkthroughStep({ lesson, canEdit }: Props) {
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-4">
         {/* ── Editor ── */}
-        <div className="flex flex-col rounded-xl overflow-hidden border border-[#2c2e26] bg-[#1e1f1c] min-h-[520px]">
-          <div className="flex items-center gap-2 px-4 py-2.5 bg-[#1b2433] text-white">
+        <div className="flex flex-col rounded-xl overflow-hidden border border-[#2c2e26] bg-[#1e1f1c] theme-fixed min-h-[520px]">
+          <div className="flex items-center gap-2 px-4 py-2.5 bg-[#1b2433] theme-fixed text-white">
             <span className="text-sm font-bold truncate">{active.title}</span>
-            <span className="px-2 py-0.5 rounded-full bg-[#2e4a6b] text-[#cfe0f2] text-[11px] font-bold">Python</span>
+            <span className="px-2 py-0.5 rounded-full bg-[#2e4a6b] theme-fixed text-[#cfe0f2] text-[11px] font-bold">Python</span>
             {isDirty && <span className="text-xs text-amber-400">● Unsaved changes</span>}
             <span className="flex-1" />
             {!canEdit && (
@@ -165,20 +165,20 @@ export function WalkthroughStep({ lesson, canEdit }: Props) {
           </div>
 
           {steps.length > 0 && (
-            <div className="flex items-center gap-3 px-4 py-2 bg-[#20283a] text-[#b8c2d3] text-xs">
+            <div className="flex items-center gap-3 px-4 py-2 bg-[#20283a] theme-fixed text-[#b8c2d3] text-xs">
               <span>Step <b className="text-white">{stepIndex + 1}</b> of {steps.length}</span>
-              <div className="flex-1 h-1.5 rounded-full bg-[#33405a] overflow-hidden">
+              <div className="flex-1 h-1.5 rounded-full bg-[#33405a] theme-fixed overflow-hidden">
                 <div className="h-full bg-[#AEB784] transition-all" style={{ width: `${((stepIndex + 1) / steps.length) * 100}%` }} />
               </div>
               <button onClick={() => setStepIndex(0)} className="p-1 hover:text-white" title="Restart" aria-label="Restart walkthrough">
                 <ArrowPathIcon className="w-3.5 h-3.5" />
               </button>
               <button onClick={() => setStepIndex((i) => Math.max(0, i - 1))} disabled={stepIndex === 0}
-                      className="flex items-center gap-0.5 px-2 py-1 rounded bg-[#2a3445] hover:text-white disabled:opacity-40">
+                      className="flex items-center gap-0.5 px-2 py-1 rounded bg-[#2a3445] theme-fixed hover:text-white disabled:opacity-40">
                 <ChevronLeftIcon className="w-3 h-3" /> Back
               </button>
               <button onClick={() => setStepIndex((i) => Math.min(steps.length - 1, i + 1))} disabled={stepIndex === steps.length - 1}
-                      className="flex items-center gap-0.5 px-2 py-1 rounded bg-primary-600 text-white font-bold hover:bg-primary-500 disabled:opacity-40">
+                      className="flex items-center gap-0.5 px-2 py-1 rounded bg-primary-600 theme-fixed text-white font-bold hover:bg-primary-500 disabled:opacity-40">
                 Next step <ChevronRightIcon className="w-3 h-3" />
               </button>
             </div>

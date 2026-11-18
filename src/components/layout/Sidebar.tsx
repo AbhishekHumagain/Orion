@@ -282,7 +282,7 @@ export function Sidebar() {
                   "border-l-[3px] transition-colors duration-150",
                   "tracking-widest uppercase text-[11px] font-bold",
                   isActive
-                    ? "border-l-primary-900 bg-primary-900/10 text-primary-900"
+                    ? "border-l-primary-900 dark:border-l-primary-400 bg-primary-900/10 dark:bg-primary-300/15 text-primary-900"
                     : "border-l-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-800"
                 )}
               >
@@ -313,7 +313,7 @@ export function Sidebar() {
                   "border-l-[3px] transition-colors duration-150 select-none",
                   "tracking-widest uppercase text-[11px] font-bold",
                   isSectionActive
-                    ? "border-l-primary-900 bg-primary-900/10 text-primary-900"
+                    ? "border-l-primary-900 dark:border-l-primary-400 bg-primary-900/10 dark:bg-primary-300/15 text-primary-900"
                     : "border-l-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-800"
                 )}
               >
@@ -343,7 +343,7 @@ export function Sidebar() {
                               "flex items-center gap-2.5 pl-10 pr-4 py-2 text-[13px]",
                               "border-l-[3px] transition-colors duration-150",
                               isActive
-                                ? "border-l-primary-900 bg-primary-900/10 text-primary-900 font-semibold"
+                                ? "border-l-primary-900 dark:border-l-primary-400 bg-primary-900/10 dark:bg-primary-300/15 text-primary-900 font-semibold"
                                 : "border-l-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-800"
                             )
                           }
@@ -366,7 +366,7 @@ export function Sidebar() {
                             "w-full flex items-center gap-2.5 pl-8 pr-4 py-2 text-[13px]",
                             "border-l-[3px] transition-colors duration-150",
                             groupActive
-                              ? "border-l-primary-900 bg-primary-900/10 text-primary-900 font-semibold"
+                              ? "border-l-primary-900 dark:border-l-primary-400 bg-primary-900/10 dark:bg-primary-300/15 text-primary-900 font-semibold"
                               : groupOpen
                               ? "border-l-primary-700/40 bg-slate-50 text-slate-800 font-medium"
                               : "border-l-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-800"
@@ -377,9 +377,9 @@ export function Sidebar() {
                             className={cn(
                               "w-5 h-5 rounded flex items-center justify-center flex-shrink-0 transition-colors",
                               groupActive
-                                ? "bg-primary-900 text-white"
+                                ? "bg-primary-900 theme-fixed text-white"
                                 : groupOpen
-                                ? "bg-primary-800/20 text-primary-900"
+                                ? "bg-primary-800/20 dark:bg-primary-300/20 text-primary-900"
                                 : "bg-slate-200 text-slate-500"
                             )}
                           >
@@ -408,7 +408,7 @@ export function Sidebar() {
                                         "block pl-[3.75rem] pr-4 py-[7px] text-[12.5px]",
                                         "border-l-[3px] transition-colors duration-150",
                                         isActive
-                                          ? "border-l-primary-900 bg-primary-900/10 text-primary-900 font-semibold"
+                                          ? "border-l-primary-900 dark:border-l-primary-400 bg-primary-900/10 dark:bg-primary-300/15 text-primary-900 font-semibold"
                                           : "border-l-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-800"
                                       )
                                     }

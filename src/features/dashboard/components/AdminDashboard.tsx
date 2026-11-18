@@ -143,7 +143,7 @@ export function AdminDashboard() {
 
 
       {/* ── Hero ─────────────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-primary-900 to-primary-800 p-6 text-white">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 theme-fixed via-primary-900 to-primary-800 p-6 text-white">
         <div className="absolute -top-10 -right-10 w-48 h-48 rounded-full bg-white/5" />
         <div className="relative flex items-start justify-between gap-4">
           <div>

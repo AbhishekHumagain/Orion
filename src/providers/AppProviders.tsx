@@ -27,6 +27,10 @@ export function AppProviders(_: Props) {
         toastOptions={{
           duration: 4000,
           style: {
+            // The theme's own card colours, so toasts follow light and dark mode.
+            background: "rgb(var(--bg-white))",
+            color:      "rgb(var(--text-slate-800))",
+            border:     "1px solid rgb(var(--border-slate-200))",
             fontFamily: "Inter, sans-serif",
             fontSize: "0.875rem",
             borderRadius: "0.5rem",

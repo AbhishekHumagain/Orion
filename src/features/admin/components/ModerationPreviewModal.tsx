@@ -88,7 +88,7 @@ export function ModerationPreviewModal({ item, onClose, onAction }: Props) {
                   <p className="text-sm font-semibold text-slate-800 break-words">{section.heading}</p>
                   {section.text && (
                     section.isCode ? (
-                      <pre className="mt-1.5 overflow-x-auto rounded-lg bg-slate-900 p-3 text-xs leading-relaxed text-slate-100">
+                      <pre className="mt-1.5 overflow-x-auto rounded-lg bg-slate-900 theme-fixed p-3 text-xs leading-relaxed text-slate-100">
                         {section.text}
                       </pre>
                     ) : (

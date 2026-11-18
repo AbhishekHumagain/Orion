@@ -60,6 +60,12 @@ export function useLessonProgress(category: PlaygroundCategory) {
   const { mutate: sendVisited } = useMutation({
     mutationFn: ({ lessonId, step }: { lessonId: string; step: LessonStep }) =>
       playgroundApi.markStepVisited(lessonId, step),
+    // Background bookkeeping, not something the user asked for: if it fails there is
+    // nothing for them to do, and the step is recorded the next time it is opened.
+    // (Two first visits to a lesson arriving together can collide on the server; one
+    // wins, and that is the one that matters.) Handled here so the app-wide "a save
+    // failed" message does not fire for it.
+    onError:   () => {},
     onSettled: refresh,
   });
 

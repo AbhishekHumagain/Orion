@@ -201,7 +201,7 @@ export function GlobalSearch() {
                         onMouseDown={(e) => { e.preventDefault(); go(item.to); }}
                         className={cn(
                           "flex items-center gap-3 px-4 py-2 cursor-pointer",
-                          isActive ? "bg-primary-900/10" : "bg-white",
+                          isActive ? "bg-primary-900/10 dark:bg-primary-300/15" : "bg-white",
                         )}
                       >
                         <span className="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center flex-none">
@@ -246,7 +246,7 @@ export function GlobalSearch() {
                 onMouseDown={(e) => { e.preventDefault(); go(libraryPath); }}
                 className={cn(
                   "flex items-center gap-2 mx-1.5 mt-1.5 px-2.5 py-2 rounded-lg border-t border-surface-border cursor-pointer text-sm text-primary-800",
-                  position === items.length ? "bg-primary-900/10" : "bg-white",
+                  position === items.length ? "bg-primary-900/10 dark:bg-primary-300/15" : "bg-white",
                 )}
               >
                 <ArrowRightIcon className="w-4 h-4 flex-none" />

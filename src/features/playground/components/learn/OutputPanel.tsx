@@ -26,7 +26,7 @@ export function OutputPanel({
   const success = !error && (exitCode === null || exitCode === 0);
 
   return (
-    <div className="bg-[#171814] text-sm">
+    <div className="bg-[#171814] theme-fixed text-sm">
       <div className="flex items-center justify-between px-4 py-1.5 border-b border-white/5">
         <span className="text-[10.5px] font-black uppercase tracking-widest text-slate-400">{title}</span>
         <div className="flex items-center gap-3 text-xs">

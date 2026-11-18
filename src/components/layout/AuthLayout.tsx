@@ -2,12 +2,13 @@ import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
 import { APP_NAME } from "@/lib/constants";
 import { Spinner } from "@/components/ui/Spinner";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function AuthLayout() {
   return (
     <div className="min-h-screen flex">
       {/* Left panel — branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-primary-900 to-primary-700 flex-col justify-between p-12">
+      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-primary-900 theme-fixed to-primary-700 flex-col justify-between p-12">
         <div>
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
@@ -45,7 +46,10 @@ export function AuthLayout() {
       </div>
 
       {/* Right panel — auth form */}
-      <div className="flex-1 flex flex-col items-center justify-center px-6 py-12 bg-surface-muted">
+      <div className="relative flex-1 flex flex-col items-center justify-center px-6 py-12 bg-surface-muted">
+        {/* The sign-in pages have no header, so the theme switch sits in the corner. */}
+        <ThemeToggle className="absolute top-4 right-4" />
+
         {/* Mobile logo */}
         <div className="lg:hidden flex items-center gap-2 mb-8">
           <div className="w-8 h-8 rounded-lg bg-primary-600 flex items-center justify-center">

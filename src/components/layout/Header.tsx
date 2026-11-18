@@ -13,6 +13,7 @@ import { useLogout } from "@/features/auth/hooks/useAuth";
 import { APP_NAME, ROUTES } from "@/lib/constants";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { GlobalSearch } from "@/features/search/components/GlobalSearch";
+import { ThemeToggle } from "./ThemeToggle";
 import { PLAYGROUND_CATEGORIES } from "@/features/playground/categories";
 import { cn } from "@/lib/utils";
 
@@ -76,6 +77,7 @@ export function Header() {
       <div className="flex items-center gap-2 ml-auto">
 
         {/* Notification bell — badge reflects real unread count */}
+        <ThemeToggle />
         <NotificationBell />
 
         {/* ── Profile dropdown ─────────────────────────────────────────── */}

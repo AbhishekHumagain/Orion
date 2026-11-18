@@ -72,7 +72,7 @@ export function TryItStep({ lesson, canEdit, progress }: Props) {
                 className={cn(
                   "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors",
                   c.id === active?.id
-                    ? "bg-primary-800 text-white border-primary-800"
+                    ? "bg-primary-800 theme-fixed text-white border-primary-800"
                     : "bg-white text-slate-600 border-surface-border hover:bg-surface-muted",
                 )}
               >
@@ -274,7 +274,7 @@ function ChallengeWorkspace({ challenge, index, total, isTeacher, onPassed }: {
           <h3 className="text-[13px] font-black text-slate-900">Reference solution</h3>
           {solution ? (
             <>
-              <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-[#1e1f1c] px-3 py-2 font-mono text-[11.5px] leading-5 text-slate-100">{solution}</pre>
+              <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-[#1e1f1c] theme-fixed px-3 py-2 font-mono text-[11.5px] leading-5 text-slate-100">{solution}</pre>
               <button onClick={() => setCode(solution)} className="mt-2 text-xs font-bold text-primary-700 hover:underline">
                 Load into editor
               </button>
@@ -297,14 +297,14 @@ function ChallengeWorkspace({ challenge, index, total, isTeacher, onPassed }: {
       </div>
 
       {/* ── Right: the student's editor ── */}
-      <div className="flex flex-col rounded-xl overflow-hidden border border-[#2c2e26] bg-[#1e1f1c] min-h-[560px]">
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 bg-[#1b2433] text-white">
+      <div className="flex flex-col rounded-xl overflow-hidden border border-[#2c2e26] bg-[#1e1f1c] theme-fixed min-h-[560px]">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 bg-[#1b2433] theme-fixed text-white">
           <span className="text-sm font-bold">My sandbox</span>
-          <span className="px-2 py-0.5 rounded-full bg-[#2e4a6b] text-[#cfe0f2] text-[11px] font-bold">Python</span>
+          <span className="px-2 py-0.5 rounded-full bg-[#2e4a6b] theme-fixed text-[#cfe0f2] text-[11px] font-bold">Python</span>
           <span className="text-[11px] text-slate-400">· saved in this browser</span>
           <span className="flex-1" />
           <button onClick={() => setConfirmReset(true)}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold bg-[#2a3445] text-[#cbd3df] border border-[#3a4557] hover:text-white">
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold bg-[#2a3445] theme-fixed text-[#cbd3df] border border-[#3a4557] hover:text-white">
             <ArrowPathIcon className="w-3 h-3" /> Reset
           </button>
           <button onClick={handleRun} disabled={isRunning}
@@ -358,12 +358,12 @@ function FreeSandbox({ starter, storageId, addButton }: {
   return (
     <div className="space-y-3">
       {addButton}
-      <div className="flex flex-col rounded-xl overflow-hidden border border-[#2c2e26] bg-[#1e1f1c] min-h-[520px]">
-        <div className="flex items-center gap-2 px-4 py-2.5 bg-[#1b2433] text-white">
+      <div className="flex flex-col rounded-xl overflow-hidden border border-[#2c2e26] bg-[#1e1f1c] theme-fixed min-h-[520px]">
+        <div className="flex items-center gap-2 px-4 py-2.5 bg-[#1b2433] theme-fixed text-white">
           <span className="text-sm font-bold">Free sandbox</span>
           <span className="text-[11px] text-slate-400">· no graded challenge for this lesson — experiment freely</span>
           <span className="flex-1" />
-          <button onClick={() => setCode(starter)} className="px-2.5 py-1 rounded-md text-xs font-bold bg-[#2a3445] text-[#cbd3df]">Reset</button>
+          <button onClick={() => setCode(starter)} className="px-2.5 py-1 rounded-md text-xs font-bold bg-[#2a3445] theme-fixed text-[#cbd3df]">Reset</button>
           <button onClick={handleRun} disabled={isPending}
                   className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold bg-primary-600 hover:bg-primary-500 disabled:opacity-60">
             <PlayIcon className="w-3 h-3" /> Run

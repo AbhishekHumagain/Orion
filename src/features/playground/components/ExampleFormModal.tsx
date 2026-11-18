@@ -142,7 +142,7 @@ export function ExampleFormModal({ open, lessonId, onClose, onSubmit }: Props) {
               Cancel
             </button>
             <button type="submit"
-              className="px-4 py-2 rounded-lg text-sm font-medium bg-primary-600 text-white hover:bg-primary-700 transition-colors">
+              className="px-4 py-2 rounded-lg text-sm font-medium bg-primary-600 theme-fixed text-white hover:bg-primary-700 transition-colors">
               Add Example
             </button>
           </div>

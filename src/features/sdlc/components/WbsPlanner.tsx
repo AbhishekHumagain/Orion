@@ -1,7 +1,7 @@
 import "@xyflow/react/dist/style.css";
 
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { useAuthStore } from "@/store";
+import { useAuthStore, useThemeStore } from "@/store";
 import {
   ReactFlow,
   Background,
@@ -58,13 +58,14 @@ const METHODOLOGIES: SrsMethodology[] = [
   "Waterfall", "Agile", "Scrum", "Kanban", "RUP", "Spiral", "Lean", "Custom",
 ];
 
-const NODE_TYPE_CFG: Record<WbsNodeType, { color: string; label: string }> = {
-  Project:     { color: "#0f172a", label: "Project"     },
-  Phase:       { color: "#1d4ed8", label: "Phase"       },
-  Deliverable: { color: "#15803d", label: "Deliverable" },
-  WorkPackage: { color: "#b45309", label: "Work Pkg"    },
-  Milestone:   { color: "#7c3aed", label: "Milestone"   },
-  Summary:     { color: "#475569", label: "Summary"     },
+const NODE_TYPE_CFG: Record<WbsNodeType, { color: string; dark: string; label: string }> = {
+  // `dark` is the same hue lifted for a dark card, where the light-mode ink would vanish.
+  Project:     { color: "#0f172a", dark: "#e2e8f0", label: "Project"     },
+  Phase:       { color: "#1d4ed8", dark: "#60a5fa", label: "Phase"       },
+  Deliverable: { color: "#15803d", dark: "#4ade80", label: "Deliverable" },
+  WorkPackage: { color: "#b45309", dark: "#fbbf24", label: "Work Pkg"    },
+  Milestone:   { color: "#7c3aed", dark: "#a78bfa", label: "Milestone"   },
+  Summary:     { color: "#475569", dark: "#94a3b8", label: "Summary"     },
 };
 
 const STATUS_CFG: Record<WbsNodeStatus, { bg: string; text: string; dot: string }> = {
@@ -194,7 +195,8 @@ function WbsNodeCard({ id, data, selected }: NodeProps) {
   const d = data as unknown as WbsNodeData;
   const typeCfg   = NODE_TYPE_CFG[d.nodeType] ?? NODE_TYPE_CFG.Summary;
   const statusCfg = d.status ? STATUS_CFG[d.status] : null;
-  const borderColor = d.color ?? typeCfg.color;
+  const isDark      = useThemeStore((s) => s.resolved === "dark");
+  const borderColor = d.color ?? (isDark ? typeCfg.dark : typeCfg.color);
 
   return (
     <div
@@ -230,7 +232,11 @@ function WbsNodeCard({ id, data, selected }: NodeProps) {
           {statusCfg && d.status && (
             <span
               className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full flex items-center gap-1"
-              style={{ background: statusCfg.bg, color: statusCfg.text }}
+              // On a dark card the pale chip would be the brightest thing on screen, so
+              // the status colour is used as a tint instead.
+              style={isDark
+                ? { background: statusCfg.dot + "26", color: statusCfg.dot }
+                : { background: statusCfg.bg, color: statusCfg.text }}
             >
               <span
                 className="w-1.5 h-1.5 rounded-full inline-block"
@@ -506,7 +512,7 @@ function NodePropertiesPanel({
         <button
           onClick={handleSave}
           disabled={isSaving}
-          className="w-full flex items-center justify-center gap-2 py-2 text-sm font-semibold bg-primary-700 hover:bg-primary-600 text-white rounded-lg transition-colors disabled:opacity-50"
+          className="w-full flex items-center justify-center gap-2 py-2 text-sm font-semibold bg-primary-700 theme-fixed hover:bg-primary-600 text-white rounded-lg transition-colors disabled:opacity-50"
         >
           {isSaving ? <Spinner size="xs" className="text-white" /> : null}
           Save Changes
@@ -680,7 +686,7 @@ function NewDocumentModal({
             </button>
             <button
               type="submit" disabled={!title.trim() || isCreating}
-              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-primary-600 hover:bg-primary-500 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-primary-600 theme-fixed hover:bg-primary-500 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {isCreating && <Spinner size="xs" className="text-white" />}
               Create Document
@@ -730,7 +736,7 @@ function DocumentSidebar({
                   onClick={() => onSelect(d.id)}
                   className={cn(
                     "w-full text-left px-3 py-2.5 rounded-lg transition-all duration-150",
-                    selectedId === d.id ? "bg-primary-600 text-white shadow-sm" : "hover:bg-slate-100 text-slate-700"
+                    selectedId === d.id ? "bg-primary-600 theme-fixed text-white shadow-sm" : "hover:bg-slate-100 text-slate-700"
                   )}
                 >
                   <p className="text-xs font-semibold truncate leading-snug">{d.title}</p>
@@ -772,6 +778,8 @@ function DocumentSidebar({
 
 export function WbsPlanner() {
   const user      = useAuthStore((s) => s.user);
+  // The canvas takes colours as props, not classes, so it needs to be told the theme.
+  const isDark    = useThemeStore((s) => s.resolved === "dark");
   const isTeacher = user?.role === "Teacher" || user?.role === "SuperAdmin";
 
   const { data: documents = [], isLoading: docsLoading } = useWbsDocuments();
@@ -1058,15 +1066,16 @@ export function WbsPlanner() {
                     variant={BackgroundVariant.Dots}
                     gap={24}
                     size={1.5}
-                    color="#e2e8f0"
+                    color={isDark ? "#3a3d30" : "#e2e8f0"}
                   />
                   <Controls showInteractive={false} />
                   <MiniMap
                     nodeColor={(n) => {
                       const d = n.data as unknown as WbsNodeData;
-                      return d.color ?? NODE_TYPE_CFG[d.nodeType]?.color ?? "#475569";
+                      const type = NODE_TYPE_CFG[d.nodeType];
+                      return d.color ?? (isDark ? type?.dark : type?.color) ?? "#475569";
                     }}
-                    maskColor="rgba(248,250,252,0.8)"
+                    maskColor={isDark ? "rgba(20,21,15,0.75)" : "rgba(248,250,252,0.8)"}
                     style={{ width: 140, height: 90 }}
                   />
 
@@ -1144,7 +1153,7 @@ export function WbsPlanner() {
             </div>
             <button
               onClick={() => setNewDocModal(true)}
-              className="flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-primary-600 hover:bg-primary-500 text-white rounded-lg transition-colors"
+              className="flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-primary-600 theme-fixed hover:bg-primary-500 text-white rounded-lg transition-colors"
             >
               <svg className="w-4 h-4" viewBox="0 0 16 16" fill="currentColor">
                 <path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/>

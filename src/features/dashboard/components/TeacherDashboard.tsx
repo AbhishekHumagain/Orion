@@ -273,7 +273,6 @@ export function TeacherDashboard() {
             { label: "Programming Concepts", route: ROUTES.PLAYGROUND },
             { label: "Content Library",      route: ROUTES.CONTENT },
             { label: "Analytics",            route: ROUTES.ANALYTICS },
-            { label: "Chat",                 route: ROUTES.CHAT },
           ].map(({ label, route }) => (
             <button
               key={route}

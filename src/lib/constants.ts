@@ -41,7 +41,6 @@ export const ROUTES = {
   WBS: "/sdlc/wbs",
 
   // Extras
-  CHAT: "/chat",
 
   // Admin
   ADMIN:          "/admin",

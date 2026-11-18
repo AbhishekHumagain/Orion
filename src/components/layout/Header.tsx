@@ -27,7 +27,6 @@ const ROUTE_LABELS: Record<string, string> = {
   [ROUTES.UML]:                "UML Editor",
   [ROUTES.SRS]:                "SRS Builder",
   [ROUTES.WBS]:                "WBS Planner",
-  [ROUTES.CHAT]:               "Chat",
   [ROUTES.PROFILE]:            "Profile",
   [ROUTES.ADMIN]:              "Admin",
   [ROUTES.ADMIN_USERS]:        "Users",

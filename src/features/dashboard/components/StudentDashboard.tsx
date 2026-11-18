@@ -217,7 +217,6 @@ export function StudentDashboard() {
               { label: "SRS",        route: ROUTES.SRS },
               { label: "UML",        route: ROUTES.UML },
               { label: "WBS",        route: ROUTES.WBS },
-              { label: "Chat",       route: ROUTES.CHAT },
             ].map(({ label, route }) => (
               <button
                 key={route}

@@ -34,8 +34,6 @@ const SrsPage = lazy(() => import("@/features/sdlc/pages/SrsPage").then((m) => (
 const UmlPage = lazy(() => import("@/features/sdlc/pages/UmlPage").then((m) => ({ default: m.UmlPage })));
 const WbsPage = lazy(() => import("@/features/sdlc/pages/WbsPage").then((m) => ({ default: m.WbsPage })));
 
-// ─── Chat ─────────────────────────────────────────────────────────────────────
-const ChatPage = lazy(() => import("@/features/chat/pages/ChatPage").then((m) => ({ default: m.ChatPage })));
 
 // ─── Profile ──────────────────────────────────────────────────────────────────
 const ProfilePage = lazy(() => import("@/features/profile/pages/ProfilePage").then((m) => ({ default: m.ProfilePage })));
@@ -105,9 +103,6 @@ export const router = createBrowserRouter([
           { path: ROUTES.SRS, element: <SrsPage /> },
           { path: ROUTES.UML, element: <UmlPage /> },
           { path: ROUTES.WBS, element: <WbsPage /> },
-
-          // Chat
-          { path: ROUTES.CHAT, element: <ChatPage /> },
 
           // Student progress — for the people who teach
           {

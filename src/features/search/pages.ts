@@ -30,7 +30,6 @@ const PAGES: PageEntry[] = [
   { label: "UML Editor",      path: ROUTES.UML,     detail: "SDLC tool",                    keywords: "diagram plantuml class sequence" },
   { label: "SRS Builder",     path: ROUTES.SRS,     detail: "SDLC tool",                    keywords: "software requirements specification document" },
   { label: "WBS Planner",     path: ROUTES.WBS,     detail: "SDLC tool",                    keywords: "work breakdown structure plan" },
-  { label: "Chat",            path: ROUTES.CHAT,    detail: "Messages",                     keywords: "messages" },
   { label: "Profile",         path: ROUTES.PROFILE, detail: "Your account",                 keywords: "account settings password photo avatar notifications language" },
   { label: "Analytics",       path: ROUTES.ANALYTICS, detail: "Student progress",           keywords: "statistics progress completion quiz", roles: STAFF },
   { label: "Admin Dashboard",     path: ROUTES.ADMIN,          detail: "Administration", keywords: "stats logins activity", roles: ADMIN },
